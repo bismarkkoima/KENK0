@@ -42,6 +42,26 @@ function toFoodResult(p: OffProduct, fallbackId: string): FoodResult | null {
 
 const HEADERS = { 'User-Agent': 'Kenko/1.0 (health companion app)' };
 
+/** The food database is overloaded or down, as opposed to this phone being offline. */
+export class FoodServiceBusyError extends Error {
+  name = 'FoodServiceBusyError';
+}
+
+/** Open Food Facts often answers "busy" and then works a moment later. */
+const RETRY_DELAYS_MS = [700, 1800];
+
+async function fetchWithRetry(url: string, signal?: AbortSignal): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, { signal, headers: HEADERS });
+    if (res.status !== 429 && res.status < 500) return res;
+    if (attempt === RETRY_DELAYS_MS.length) {
+      throw new FoodServiceBusyError(`Open Food Facts is busy (${res.status})`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+    // If the search was cancelled meanwhile, the next fetch rejects straight away.
+  }
+}
+
 export async function searchFoods(query: string, signal?: AbortSignal): Promise<FoodResult[]> {
   const params = new URLSearchParams({
     search_terms: query,
@@ -51,7 +71,7 @@ export async function searchFoods(query: string, signal?: AbortSignal): Promise<
     page_size: '20',
     fields: 'code,product_name,brands,nutriments',
   });
-  const res = await fetch(`${SEARCH_URL}?${params}`, { signal, headers: HEADERS });
+  const res = await fetchWithRetry(`${SEARCH_URL}?${params}`, signal);
   if (!res.ok) throw new Error(`Food search failed (${res.status})`);
   const json = (await res.json()) as { products?: OffProduct[] };
 
@@ -63,9 +83,8 @@ export async function searchFoods(query: string, signal?: AbortSignal): Promise<
 /** Looks up a packaged food by its barcode. Resolves to `null` if it isn't in the database. */
 export async function getFoodByBarcode(barcode: string): Promise<FoodResult | null> {
   const fields = 'code,product_name,brands,nutriments';
-  const res = await fetch(
+  const res = await fetchWithRetry(
     `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${fields}`,
-    { headers: HEADERS },
   );
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Barcode lookup failed (${res.status})`);

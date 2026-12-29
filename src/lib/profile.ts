@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { getSetting, saveGoals, saveSetting, type Goals } from '@/db/queries';
+import { getGoals, getSetting, saveGoals, saveSetting, type Goals } from '@/db/queries';
 
 export type FitnessLevel = 'beginner' | 'intermediate' | 'advanced';
 export type Focus = 'lose' | 'fitter' | 'stronger' | 'calmer';
@@ -99,10 +99,27 @@ export function suggestGoals(p: Profile): Goals {
   };
 }
 
-/** Saves the profile and resets every goal to the personalized suggestion. */
-export async function saveProfile(db: SQLiteDatabase, profile: Profile) {
-  await saveSetting(db, 'profile', profile);
-  await saveGoals(db, suggestGoals(profile));
+/** Whether the person has changed their goals from the ones Kenko suggested for them. */
+export async function hasCustomGoals(db: SQLiteDatabase): Promise<boolean> {
+  const goals = await getSetting<Partial<Goals>>(db, 'goals');
+  const profile = await getProfile(db);
+  if (!goals || !profile) return goals !== null;
+  const suggested = suggestGoals(profile);
+  return (Object.keys(suggested) as (keyof Goals)[]).some((k) => goals[k] !== suggested[k]);
+}
+
+/**
+ * Saves the profile and resets every goal to the personalized suggestion. With `keepGoals` only
+ * the body weight is carried over, because calorie estimates use it.
+ */
+export async function saveProfile(db: SQLiteDatabase, profile: Profile, keepGoals = false) {
+  const goals = keepGoals
+    ? { ...(await getGoals(db)), weightKg: profile.weightKg }
+    : suggestGoals(profile);
+  await db.withTransactionAsync(async () => {
+    await saveSetting(db, 'profile', profile);
+    await saveGoals(db, goals);
+  });
 }
 
 export function levelLabel(level: FitnessLevel): string {

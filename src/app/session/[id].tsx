@@ -1,9 +1,10 @@
+import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -22,8 +23,12 @@ import { AuroraBackground, Button, Glass, GradientFill, IconButton } from '@/com
 import { Spacing } from '@/constants/theme';
 import { CATEGORY_LABELS, getMeditation, type Meditation } from '@/data/meditations';
 import { getSetting, logMeditation, saveSetting } from '@/db/queries';
+import { useStopwatch } from '@/hooks/use-stopwatch';
 import { useTheme } from '@/hooks/use-theme';
 import { linearGradient, radialGlow } from '@/lib/style';
+
+// Browsers' wake lock needs a user gesture and errors otherwise; phones keep the screen on.
+const useKeepScreenOn = Platform.OS === 'web' ? () => {} : useKeepAwake;
 
 const RING_SIZE = 300;
 const RING_STROKE = 6;
@@ -53,11 +58,12 @@ export default function SessionScreen() {
 }
 
 function Session({ meditation }: { meditation: Meditation }) {
+  useKeepScreenOn();
   const db = useSQLiteContext();
   const theme = useTheme();
   const total = meditation.minutes * 60;
-  const [elapsed, setElapsed] = useState(0);
-  const [running, setRunning] = useState(true);
+  const { seconds, running, pause, resume } = useStopwatch();
+  const elapsed = Math.min(seconds, total);
   const [done, setDone] = useState(false);
   const logged = useRef(false);
   const [voice, setVoice] = useState(true);
@@ -75,13 +81,6 @@ function Session({ meditation }: { meditation: Meditation }) {
   }
 
   const finished = elapsed >= total;
-
-  // Session clock.
-  useEffect(() => {
-    if (!running || finished) return;
-    const timer = setInterval(() => setElapsed((e) => Math.min(e + 1, total)), 1000);
-    return () => clearInterval(timer);
-  }, [running, finished, total]);
 
   // Record a completed session exactly once.
   useEffect(() => {
@@ -255,7 +254,7 @@ function Session({ meditation }: { meditation: Meditation }) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={running ? 'Pause' : 'Resume'}
-              onPress={() => setRunning((r) => !r)}
+              onPress={running ? pause : resume}
               style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}>
               <GradientFill
                 name="calm"

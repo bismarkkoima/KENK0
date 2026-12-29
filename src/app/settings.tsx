@@ -9,6 +9,8 @@ import { useFocusedQuery } from '@/hooks/use-focused-query';
 import { useTheme } from '@/hooks/use-theme';
 import { getProfile, levelLabel } from '@/lib/profile';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 const ROWS: { href: Href; icon: AppIcon; color: GradientName; title: string; detail: string }[] = [
   {
     href: '/profile',

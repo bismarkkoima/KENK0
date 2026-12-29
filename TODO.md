@@ -40,19 +40,19 @@ still need to be reproduced on a phone before fixing.
 
 ## C. Fix what can lose data or break
 
-- [ ] 15. Save a running workout as it goes, so closing the app doesn't lose it (code).
-- [ ] 16. Ask before Discard, and handle Android's back button during a workout (code).
-- [ ] 17. Make tapping the live workout notification return to that workout. It carries a link
+- [x] 15. Save a running workout as it goes, so closing the app doesn't lose it (code).
+- [x] 16. Ask before Discard, and handle Android's back button during a workout (code).
+- [x] 17. Make tapping the live workout notification return to that workout. It carries a link
       that nothing handles (code).
-- [ ] 18. Meditation: keep the screen on and use real timestamps, so the timer doesn't stall when
+- [x] 18. Meditation: keep the screen on and use real timestamps, so the timer doesn't stall when
       the phone locks (code).
-- [ ] 19. Food search: retry and show a clear message when Open Food Facts is busy (3 of 5 test
+- [x] 19. Food search: retry and show a clear message when Open Food Facts is busy (3 of 5 test
       searches returned error 503).
-- [ ] 20. Bring back undo for water. The function exists but no screen uses it.
-- [ ] 21. Reschedule reminders after restoring a backup or transferring phones (code).
-- [ ] 22. Warn before saving the profile replaces goals set by hand (code).
-- [ ] 23. Samsung import: a non-numeric date stops the whole import; skip bad rows instead.
-- [ ] 24. Show an error with a retry when a screen's data fails to load, instead of nothing (code).
+- [x] 20. Bring back undo for water. The function exists but no screen uses it.
+- [x] 21. Reschedule reminders after restoring a backup or transferring phones (code).
+- [x] 22. Warn before saving the profile replaces goals set by hand (code).
+- [x] 23. Samsung import: a non-numeric date stops the whole import; skip bad rows instead.
+- [x] 24. Show an error with a retry when a screen's data fails to load, instead of nothing (code).
 
 ## D. Finish and test
 

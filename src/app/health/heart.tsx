@@ -27,6 +27,8 @@ import {
   type Vital,
 } from '@/lib/heart';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 const PULSE_SECONDS = 30;
 
 export default function HeartScreen() {

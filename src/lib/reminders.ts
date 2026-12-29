@@ -6,13 +6,7 @@ import { Platform } from 'react-native';
 import { getSetting, saveSetting } from '@/db/queries';
 
 export type ReminderId =
-  | 'breakfast'
-  | 'lunch'
-  | 'dinner'
-  | 'workout'
-  | 'checkin'
-  | 'meditation'
-  | 'water';
+  'breakfast' | 'lunch' | 'dinner' | 'workout' | 'checkin' | 'meditation' | 'water';
 
 export type Reminder = {
   id: ReminderId;
@@ -85,6 +79,31 @@ export async function ensurePermission(): Promise<boolean> {
 /** Saves the reminders and replaces every scheduled notification to match them. */
 export async function saveReminders(db: SQLiteDatabase, reminders: Reminder[]) {
   await saveSetting(db, 'reminders', reminders);
+  await scheduleReminders(reminders);
+}
+
+/**
+ * Schedules the reminders stored in the database on this phone. Needed after restoring a backup,
+ * which brings the settings but not the phone's own schedule. Resolves to a sentence to show if
+ * they couldn't be set up, otherwise `null`.
+ */
+export async function restoreReminders(db: SQLiteDatabase): Promise<string | null> {
+  if (!remindersSupported) return null;
+  try {
+    const reminders = await getReminders(db);
+    const wanted = reminders.some((r) => r.enabled);
+    const allowed = !wanted || (await ensurePermission());
+    if (allowed) {
+      await scheduleReminders(reminders);
+      return null;
+    }
+  } catch {
+    // Fall through: the data itself was restored fine.
+  }
+  return 'Your reminders aren’t active yet. Allow notifications for Kenko, then turn them on again in Settings › Reminders.';
+}
+
+async function scheduleReminders(reminders: Reminder[]) {
   if (!remindersSupported) return;
 
   if (Platform.OS === 'android') {

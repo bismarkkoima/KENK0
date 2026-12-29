@@ -37,6 +37,8 @@ import { useFocusedQuery } from '@/hooks/use-focused-query';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays, formatDayLabel, toDayKey } from '@/lib/dates';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 const DEFAULT_FAVOURITES = ['walk', 'run', 'weight-machines'];
 
 function startWorkout(type: WorkoutType) {

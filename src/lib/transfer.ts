@@ -258,6 +258,14 @@ function csvRows(text: string): string[][] {
     .map((l) => l.split(',').map((c) => c.trim().replace(/^"|"$/g, '')));
 }
 
+/** Samsung writes days as a UTC timestamp in ms or as "2024-03-01 00:00:00.000". */
+function samsungDay(value: string | undefined): string | null {
+  if (!value) return null;
+  const written = value.match(/^\d{4}-\d{2}-\d{2}(?=$|[ T])/)?.[0];
+  const date = new Date(written ?? Number(value));
+  return date.getTime() > 0 ? date.toISOString().slice(0, 10) : null;
+}
+
 /** Samsung's daily step summary. The first line is metadata; the second is the header. */
 export function parseSamsungSteps(text: string): HealthImport {
   const rows = csvRows(text);
@@ -273,9 +281,10 @@ export function parseSamsungSteps(text: string): HealthImport {
   const steps = new Map<string, number>();
   for (const r of data) {
     if (hasMerged && r[sourceCol] !== '-2') continue;
-    const day = new Date(Number(r[dayCol])).toISOString().slice(0, 10);
+    // One damaged row shouldn't stop the rest from being imported.
+    const day = samsungDay(r[dayCol]);
     const count = Number(r[countCol]);
-    if (!Number.isFinite(count) || day.startsWith('NaN')) continue;
+    if (!day || !Number.isFinite(count)) continue;
     steps.set(day, Math.max(steps.get(day) ?? 0, Math.round(count)));
   }
   return { source: 'Samsung Health', workouts: [], steps, vitals: [], mindful: [] };

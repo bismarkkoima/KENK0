@@ -7,16 +7,20 @@ import { Button, Card, CardTitle, Chip, Field, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useFocusedQuery } from '@/hooks/use-focused-query';
 import { useTheme } from '@/hooks/use-theme';
+import { confirm } from '@/lib/confirm';
 import { goBack } from '@/lib/navigation';
 import {
   FITNESS_LEVELS,
   FOCUSES,
   getProfile,
+  hasCustomGoals,
   saveProfile,
   suggestGoals,
   type Profile,
   type Sex,
 } from '@/lib/profile';
+
+export { ErrorBoundary } from '@/components/load-error';
 
 const SEXES: { id: Sex; label: string }[] = [
   { id: 'female', label: 'Female' },
@@ -42,7 +46,18 @@ export default function ProfileScreen() {
     <ProfileForm
       initial={data ?? DEFAULT_PROFILE}
       welcome={welcome === '1'}
-      onSave={(p) => saveProfile(db, p)}
+      onSave={async (p) => {
+        const replace =
+          !(await hasCustomGoals(db)) ||
+          (await confirm({
+            title: 'Replace your goals?',
+            message:
+              'You’ve set some goals yourself. Replace them with the new plan? If not, your profile is saved and your goals stay as they are.',
+            action: 'Replace goals',
+            cancel: 'Keep my goals',
+          }));
+        await saveProfile(db, p, !replace);
+      }}
     />
   );
 }

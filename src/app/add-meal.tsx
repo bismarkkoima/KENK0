@@ -9,7 +9,14 @@ import { addMeal, getRecentFoods, MEAL_TYPES, type MealType } from '@/db/queries
 import { useFocusedQuery } from '@/hooks/use-focused-query';
 import { useTheme } from '@/hooks/use-theme';
 import { toDayKey } from '@/lib/dates';
-import { scaleNutrition, searchFoods, type FoodResult } from '@/lib/open-food-facts';
+import {
+  FoodServiceBusyError,
+  scaleNutrition,
+  searchFoods,
+  type FoodResult,
+} from '@/lib/open-food-facts';
+
+export { ErrorBoundary } from '@/components/load-error';
 
 type Form = { name: string; calories: string; protein: string; carbs: string; fat: string };
 const EMPTY_FORM: Form = { name: '', calories: '', protein: '', carbs: '', fat: '' };
@@ -54,6 +61,7 @@ export default function AddMealScreen() {
   const [results, setResults] = useState<FoodResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const { data: recent = [], db } = useFocusedQuery((db) => getRecentFoods(db));
 
@@ -68,22 +76,32 @@ export default function AddMealScreen() {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setSearching(true);
+      setSearchError(null);
       searchFoods(q, controller.signal)
         .then((r) => {
           setResults(r);
           setSearchError(null);
         })
         .catch((e: Error) => {
-          if (e.name !== 'AbortError')
-            setSearchError('Search unavailable — enter details manually.');
+          if (controller.signal.aborted) return;
+          setResults([]);
+          setSearchError(
+            e instanceof FoodServiceBusyError
+              ? 'The food database is busy right now. Try again in a moment, or enter the details below.'
+              : 'Couldn’t reach the food database. Check your internet connection, or enter the details below.',
+          );
         })
-        .finally(() => setSearching(false));
+        .finally(() => {
+          // A cancelled search must not hide the spinner of the one that replaced it.
+          if (!controller.signal.aborted) setSearching(false);
+        });
     }, 400);
     return () => {
       clearTimeout(timer);
       controller.abort();
+      setSearching(false);
     };
-  }, [query]);
+  }, [query, attempt]);
 
   // While a searched food is selected, the details follow its portion size.
   const shown: Form = selected ? formFromFood(selected, grams) : form;
@@ -149,9 +167,10 @@ export default function AddMealScreen() {
 
       {searching && <ActivityIndicator color={theme.tintText} />}
       {searchActive && searchError && (
-        <ThemedText type="small" themeColor="textSecondary">
-          {searchError}
-        </ThemedText>
+        <Card>
+          <ThemedText type="small">{searchError}</ThemedText>
+          <Button label="Try again" variant="secondary" onPress={() => setAttempt((a) => a + 1)} />
+        </Card>
       )}
 
       {visibleResults.length > 0 && (

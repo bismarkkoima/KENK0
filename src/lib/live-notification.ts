@@ -54,9 +54,8 @@ export async function showLiveWorkout(
     content: {
       title: paused ? `${type.name} · paused` : `${type.name} in progress`,
       body: `${formatDuration(seconds)} · ${calories} kcal — ${
-        paused ? 'tap to resume' : CHEERS[Math.floor(minutes / 5) % CHEERS.length]
+        paused ? 'tap to return' : CHEERS[Math.floor(minutes / 5) % CHEERS.length]
       }`,
-      data: { url: `/workout/${type.id}` },
       sticky: true,
       autoDismiss: false,
       sound: false,

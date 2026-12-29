@@ -12,6 +12,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { addDays, formatDayLabel, toDayKey } from '@/lib/dates';
 import { goBack } from '@/lib/navigation';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 const DAY_OPTIONS = [0, -1, -2];
 
 export default function LogWorkoutScreen() {

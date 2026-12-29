@@ -17,6 +17,8 @@ import {
 } from '@/lib/badges';
 import { getLifetimeStats } from '@/lib/stats';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 export default function BadgesScreen() {
   const theme = useTheme();
   const { data, db } = useFocusedQuery(async (db) => {

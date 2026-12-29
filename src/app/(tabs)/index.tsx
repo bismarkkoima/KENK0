@@ -12,6 +12,7 @@ import { ProgressBar, Rings } from '@/components/ui';
 import { MOODS, moodEmoji } from '@/components/wellness-cards';
 import { MaxContentWidth, Spacing, TabBarHeight } from '@/constants/theme';
 import { getMeditation, MEDITATIONS } from '@/data/meditations';
+import { getWorkoutType } from '@/data/workouts';
 import {
   getDaySummaries,
   getGoals,
@@ -19,6 +20,7 @@ import {
   getSetting,
   logWater,
   saveMoodCheckin,
+  undoLastWater,
 } from '@/db/queries';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useFocusedQuery } from '@/hooks/use-focused-query';
@@ -28,10 +30,13 @@ import { evaluateBadges, levelFor, rewardPoints } from '@/lib/badges';
 import { getCardioLoad } from '@/lib/cardio-load';
 import { addDays, fromDayKey, greeting, toDayKey } from '@/lib/dates';
 import { bloodPressureCategory, getVitals } from '@/lib/heart';
+import { getLiveWorkout, type LiveWorkoutState } from '@/lib/live-workout';
 import { hopeStatOfTheDay, personalHopeStats, quoteOfTheDay } from '@/lib/motivation';
 import { getProfile, levelLabel } from '@/lib/profile';
 import { getLifetimeStats } from '@/lib/stats';
 import { glassControl } from '@/lib/style';
+
+export { ErrorBoundary } from '@/components/load-error';
 
 type Category = 'overview' | 'activity' | 'heart' | 'mind' | 'food';
 
@@ -88,6 +93,7 @@ export default function HomeScreen() {
     const seen = (await getSetting<string[]>(db, 'badges:seen')) ?? [];
     const vitals = await getVitals(db, 30);
     return {
+      live: await getLiveWorkout(db),
       week,
       summary: week[week.length - 1],
       goals,
@@ -144,6 +150,7 @@ export default function HomeScreen() {
 
           {data && (
             <TileGrid>
+              {data.live && <LiveWorkoutTile live={data.live} />}
               {renderTiles(category, {
                 ...data,
                 steps: steps?.total ?? data.summary.steps,
@@ -151,6 +158,10 @@ export default function HomeScreen() {
                 nextHope: () => setHopeOffset((o) => o + 1),
                 addWater: async () => {
                   await logWater(db, 250, today);
+                  reload();
+                },
+                undoWater: async () => {
+                  await undoLastWater(db, today);
                   reload();
                 },
                 setMood: async (mood: number) => {
@@ -182,6 +193,7 @@ type TileData = {
   hopeOffset: number;
   nextHope: () => void;
   addWater: () => void;
+  undoWater: () => void;
   setMood: (mood: number) => void;
 };
 
@@ -534,6 +546,23 @@ function HearingTile() {
   );
 }
 
+/** The way back to a workout that is still running, or was finished but never saved. */
+function LiveWorkoutTile({ live }: { live: LiveWorkoutState }) {
+  const type = getWorkoutType(live.type);
+  const status = live.ended ? 'not saved yet' : live.runningSince ? 'in progress' : 'paused';
+  return (
+    <Tile
+      title={`${type.name} ${status}`}
+      color="activity"
+      wide
+      height="auto"
+      body={live.ended ? 'Tap to save or discard it.' : 'Tap to return to your workout.'}
+      onPress={() => router.push({ pathname: '/workout/[type]', params: { type: type.id } })}
+      orb={{ icon: type.icon, from: '#11A07C', to: '#6FE3C1', size: 64 }}
+    />
+  );
+}
+
 function WaterTile({ d }: { d: TileData }) {
   return (
     <Tile
@@ -544,7 +573,16 @@ function WaterTile({ d }: { d: TileData }) {
         {(d.summary.waterMl / 1000).toFixed(2).replace(/0$/, '')}
         <ThemedText style={styles.tileUnit}> / {(d.goals.waterMl / 1000).toFixed(1)} L</ThemedText>
       </ThemedText>
-      <TileButton label="+250 ml" icon={{ mci: 'water-plus' }} onPress={d.addWater} />
+      <View style={styles.waterButtons}>
+        <TileButton label="+250 ml" onPress={d.addWater} />
+        {d.summary.waterMl > 0 && (
+          <TileButton
+            accessibilityLabel="Undo last water"
+            icon={{ mci: 'undo-variant' }}
+            onPress={d.undoWater}
+          />
+        )}
+      </View>
     </Tile>
   );
 }
@@ -775,6 +813,11 @@ const styles = StyleSheet.create({
   },
   weekDays: {
     flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  waterButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.two,
   },
   tileNumber: {

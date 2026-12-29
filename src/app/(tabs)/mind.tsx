@@ -38,6 +38,8 @@ import { useFocusedQuery } from '@/hooks/use-focused-query';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays, formatDayLabel, toDayKey } from '@/lib/dates';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as MeditationCategory[];
 
 const CATEGORY_STYLE: Record<MeditationCategory, { color: GradientName; icon: IconName }> = {

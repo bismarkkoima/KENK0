@@ -407,6 +407,10 @@ export async function getSetting<T>(db: SQLiteDatabase, key: string): Promise<T 
   return row ? (JSON.parse(row.value) as T) : null;
 }
 
+export async function deleteSetting(db: SQLiteDatabase, key: string) {
+  await db.runAsync('DELETE FROM settings WHERE key = ?', key);
+}
+
 export async function saveSetting(db: SQLiteDatabase, key: string, value: unknown) {
   await db.runAsync(
     'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',

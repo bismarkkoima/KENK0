@@ -8,6 +8,8 @@ import { Spacing } from '@/constants/theme';
 import { getGoals, saveGoals, type Goals } from '@/db/queries';
 import { useFocusedQuery } from '@/hooks/use-focused-query';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 const FIELDS: { key: keyof Goals; label: string }[] = [
   { key: 'calories', label: 'Calories (kcal)' },
   { key: 'protein', label: 'Protein (g)' },

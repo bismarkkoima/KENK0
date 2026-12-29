@@ -1,6 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { AppIcon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
@@ -9,6 +9,8 @@ import { Button, Card, CardTitle, IconTile, Screen } from '@/components/ui';
 import { Spacing, type GradientName } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { exportBackup, restoreBackup, summarizeBackup } from '@/lib/backup';
+import { confirm } from '@/lib/confirm';
+import { restoreReminders } from '@/lib/reminders';
 import {
   mergeHealthImport,
   pickTransferFile,
@@ -20,16 +22,6 @@ function count(n: number, word: string) {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
-function confirm(title: string, message: string, action: string): Promise<boolean> {
-  if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
-  return new Promise((resolve) =>
-    Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-      { text: action, onPress: () => resolve(true) },
-    ]),
-  );
-}
-
 export default function TransferScreen() {
   const db = useSQLiteContext();
   const [busy, setBusy] = useState(false);
@@ -39,7 +31,13 @@ export default function TransferScreen() {
   async function chooseFile() {
     setStatus(null);
     setPreview(null);
-    const picked = await pickTransferFile().catch(() => null);
+    let picked: Awaited<ReturnType<typeof pickTransferFile>>;
+    try {
+      picked = await pickTransferFile();
+    } catch {
+      setStatus('Kenko couldn’t read that file. Nothing was changed.');
+      return;
+    }
     if (!picked) return;
     if (picked.kind === 'zip') {
       setStatus(
@@ -55,16 +53,20 @@ export default function TransferScreen() {
     }
     if (picked.kind === 'kenko') {
       const s = summarizeBackup(picked.backup);
-      const ok = await confirm(
-        'Move this Kenko data here?',
-        `From ${s.exportedAt.toLocaleDateString()}: ${s.workouts} workouts, ${s.meals} meals and ${s.checkins} check-ins. Everything currently on this phone will be replaced.`,
-        'Replace',
-      );
+      const ok = await confirm({
+        title: 'Move this Kenko data here?',
+        message: `From ${s.exportedAt.toLocaleDateString()}: ${s.workouts} workouts, ${s.meals} meals and ${s.checkins} check-ins. Everything currently on this phone will be replaced.`,
+        action: 'Replace',
+        destructive: true,
+      });
       if (!ok) return;
       setBusy(true);
       try {
         await restoreBackup(db, picked.backup);
-        setStatus('Done! Your Kenko history has moved to this phone.');
+        const problem = await restoreReminders(db);
+        setStatus(
+          ['Done! Your Kenko history has moved to this phone.', problem].filter(Boolean).join(' '),
+        );
       } catch {
         setStatus('Transfer failed — your existing data was left unchanged.');
       } finally {

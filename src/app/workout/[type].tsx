@@ -1,5 +1,5 @@
 import { useKeepAwake } from 'expo-keep-awake';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -16,8 +16,11 @@ import {
   getWorkoutType,
   type WorkoutType,
 } from '@/data/workouts';
-import { addWorkout, getGoals } from '@/db/queries';
+import { getGoals } from '@/db/queries';
+import { useFocusedQuery } from '@/hooks/use-focused-query';
+import { useStopwatch } from '@/hooks/use-stopwatch';
 import { useTheme } from '@/hooks/use-theme';
+import { confirm } from '@/lib/confirm';
 import { toDayKey } from '@/lib/dates';
 import {
   cancelMilestones,
@@ -25,44 +28,142 @@ import {
   scheduleMilestones,
   showLiveWorkout,
 } from '@/lib/live-notification';
+import {
+  clearLiveWorkout,
+  completeLiveWorkout,
+  getLiveWorkout,
+  saveLiveWorkout,
+  type LiveWorkoutState,
+} from '@/lib/live-workout';
 import { goBack } from '@/lib/navigation';
+
+export { ErrorBoundary } from '@/components/load-error';
 
 // Browsers' wake lock needs a user gesture and errors otherwise; phones keep the screen on.
 const useKeepScreenOn = Platform.OS === 'web' ? () => {} : useKeepAwake;
 
-export default function WorkoutScreen() {
-  const { type } = useLocalSearchParams<{ type: string }>();
-  return <LiveWorkout type={getWorkoutType(type)} />;
+function confirmDiscard() {
+  return confirm({
+    title: 'Discard this workout?',
+    message: 'The time you’ve recorded will be lost.',
+    action: 'Discard',
+    cancel: 'Keep it',
+    destructive: true,
+  });
 }
 
-function LiveWorkout({ type }: { type: WorkoutType }) {
+export default function WorkoutScreen() {
+  const { type } = useLocalSearchParams<{ type: string }>();
+  const { data: saved, db } = useFocusedQuery(getLiveWorkout);
+  const [choice, setChoice] = useState<'continue' | 'new' | null>(null);
+  const requested = getWorkoutType(type);
+
+  if (saved === undefined) return <Backdrop />;
+  if (saved && saved.type !== requested.id && choice === null) {
+    return (
+      <Unfinished
+        saved={getWorkoutType(saved.type)}
+        requested={requested}
+        onContinue={() => setChoice('continue')}
+        onStartNew={async () => {
+          if (!(await confirmDiscard())) return;
+          await clearLiveWorkout(db);
+          setChoice('new');
+        }}
+      />
+    );
+  }
+  if (saved && choice !== 'new') {
+    return <LiveWorkout type={getWorkoutType(saved.type)} saved={saved} />;
+  }
+  return <LiveWorkout type={requested} saved={null} />;
+}
+
+/** Asks what to do about a workout that was never saved before starting a different one. */
+function Unfinished({
+  saved,
+  requested,
+  onContinue,
+  onStartNew,
+}: {
+  saved: WorkoutType;
+  requested: WorkoutType;
+  onContinue: () => void;
+  onStartNew: () => void;
+}) {
+  const theme = useTheme();
+  const accent = theme[saved.color === 'tint' ? 'tintText' : saved.color];
+  return (
+    <View style={styles.fill}>
+      <Backdrop />
+      <SafeAreaView style={[styles.safe, styles.choice]}>
+        <Card accent={saved.color}>
+          <View style={styles.header}>
+            <Icon name={saved.icon} size={28} color={accent} />
+            <ThemedText type="heading" style={styles.fill}>
+              You have an unsaved workout
+            </ThemedText>
+          </View>
+          <ThemedText themeColor="textSecondary">
+            Your {saved.name} hasn&apos;t been saved yet. Go back to it, or discard it and start{' '}
+            {requested.name}.
+          </ThemedText>
+        </Card>
+        <Button label={`Continue ${saved.name}`} color={saved.color} onPress={onContinue} />
+        <Button
+          label={`Discard it and start ${requested.name}`}
+          variant="secondary"
+          onPress={onStartNew}
+        />
+        <Button label="Not now" variant="secondary" onPress={goBack} />
+      </SafeAreaView>
+    </View>
+  );
+}
+
+function LiveWorkout({ type, saved }: { type: WorkoutType; saved: LiveWorkoutState | null }) {
   useKeepScreenOn();
   const db = useSQLiteContext();
   const theme = useTheme();
   const accent = theme[type.color === 'tint' ? 'tintText' : type.color];
 
-  // Elapsed time comes from timestamps, so it stays right even if the JS timer is throttled.
-  const [startedAt] = useState(() => new Date());
-  const [accumulatedMs, setAccumulatedMs] = useState(0);
-  const [runningSince, setRunningSince] = useState<number | null>(() => Date.now());
-  const [now, setNow] = useState(() => Date.now());
-  const [ended, setEnded] = useState(false);
+  const [startedAt] = useState(() => (saved ? new Date(saved.startedAt) : new Date()));
+  const { state: clock, seconds, running, pause, resume } = useStopwatch(saved ?? undefined);
+  const [ended, setEnded] = useState(saved?.ended ?? false);
+  const [closing, setClosing] = useState(false);
   const [weightKg, setWeightKg] = useState(70);
+
+  // Save every change, so the workout can be picked up again if the app is closed.
+  const { accumulatedMs, runningSince } = clock;
+  useEffect(() => {
+    saveLiveWorkout(db, {
+      type: type.id,
+      startedAt: startedAt.toISOString(),
+      accumulatedMs,
+      runningSince,
+      ended,
+    }).catch(() => {});
+  }, [db, type, startedAt, accumulatedMs, runningSince, ended]);
+
+  // Android's back button and gesture.
+  const allowLeaving = usePreventRemove(!closing, async ({ repeat }) => {
+    if (!(await confirmDiscard())) return;
+    await clearLiveWorkout(db);
+    setClosing(true);
+    repeat();
+  });
+
+  function leave() {
+    setClosing(true);
+    allowLeaving();
+    goBack();
+  }
 
   useEffect(() => {
     getGoals(db).then((g) => setWeightKg(g.weightKg));
   }, [db]);
 
-  useEffect(() => {
-    if (runningSince === null) return;
-    const timer = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(timer);
-  }, [runningSince]);
-
-  const elapsedMs = accumulatedMs + (runningSince !== null ? now - runningSince : 0);
-  const seconds = Math.floor(elapsedMs / 1000);
   const calories = estimateCalories(type, seconds, weightKg);
-  const running = runningSince !== null;
 
   // Live notification: refreshed every 15 s and whenever the app goes to the background, with
   // milestone cheers scheduled ahead so they arrive even while the app is suspended.
@@ -93,17 +194,6 @@ function LiveWorkout({ type }: { type: WorkoutType }) {
   }, [type, running, ended]);
   useEffect(() => () => void endLiveWorkout(), []);
 
-  function pause() {
-    if (runningSince === null) return;
-    setAccumulatedMs((ms) => ms + Date.now() - runningSince);
-    setRunningSince(null);
-  }
-
-  function resume() {
-    setNow(Date.now());
-    setRunningSince(Date.now());
-  }
-
   function finish() {
     pause();
     setEnded(true);
@@ -121,6 +211,12 @@ function LiveWorkout({ type }: { type: WorkoutType }) {
           setEnded(false);
           resume();
         }}
+        onDiscard={async () => {
+          if (!(await confirmDiscard())) return;
+          await clearLiveWorkout(db);
+          leave();
+        }}
+        onSaved={leave}
       />
     );
   }
@@ -233,18 +329,24 @@ function Summary({
   weightKg,
   startedAt,
   onResume,
+  onDiscard,
+  onSaved,
 }: {
   type: WorkoutType;
   seconds: number;
   weightKg: number;
   startedAt: Date;
   onResume: () => void;
+  onDiscard: () => void;
+  onSaved: () => void;
 }) {
   const db = useSQLiteContext();
   const theme = useTheme();
   const [effort, setEffort] = useState(3);
   const [distance, setDistance] = useState('');
   const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   // Forgot to stop the timer? The duration can be corrected before saving.
   const [initialMinutes] = useState(() => String(Math.max(1, Math.round(seconds / 60))));
   const [minutes, setMinutes] = useState(initialMinutes);
@@ -258,7 +360,8 @@ function Summary({
   const km = Number(distance.replace(',', '.'));
 
   async function save() {
-    await addWorkout(db, {
+    setSaving(true);
+    await completeLiveWorkout(db, {
       day: toDayKey(startedAt),
       type: type.id,
       started_at: startedAt.toISOString(),
@@ -267,8 +370,10 @@ function Summary({
       distance_km: type.distance && km > 0 ? km : null,
       effort,
       note: note.trim(),
+    }).then(onSaved, () => {
+      setSaving(false);
+      setSaveFailed(true);
     });
-    goBack();
   }
 
   return (
@@ -332,11 +437,14 @@ function Summary({
             label="Save workout"
             icon={{ ios: 'checkmark', android: 'check', web: 'check' }}
             color={type.color}
-            disabled={!durationValid || finalSeconds < 1}
+            disabled={saving || !durationValid || finalSeconds < 1}
             onPress={save}
           />
+          {saveFailed && (
+            <ThemedText type="small">Couldn’t save the workout. Please try again.</ThemedText>
+          )}
           <Button label="Resume" variant="secondary" onPress={onResume} />
-          <Button label="Discard" variant="secondary" onPress={() => goBack()} />
+          <Button label="Discard" variant="secondary" onPress={onDiscard} />
         </SafeAreaView>
       </ScrollView>
     </View>
@@ -355,6 +463,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two + 4,
+  },
+  choice: {
+    justifyContent: 'center',
+    gap: Spacing.three,
   },
   metrics: {
     flex: 1,

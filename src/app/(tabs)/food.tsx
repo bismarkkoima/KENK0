@@ -9,6 +9,8 @@ import { deleteMeal, getMealsForDay, MEAL_TYPES, type Meal } from '@/db/queries'
 import { useFocusedQuery } from '@/hooks/use-focused-query';
 import { addDays, formatDayLabel, toDayKey } from '@/lib/dates';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 export default function FoodScreen() {
   const [day, setDay] = useState(toDayKey());
   const { data: meals = [], reload, db } = useFocusedQuery((db) => getMealsForDay(db, day), day);

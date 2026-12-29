@@ -12,6 +12,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { sessionLoad } from '@/lib/cardio-load';
 import { addDays, formatDayLabel, toDayKey } from '@/lib/dates';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 export default function DailyActivityScreen() {
   const theme = useTheme();
   const [day, setDay] = useState(toDayKey());

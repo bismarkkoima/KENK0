@@ -9,6 +9,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { getCardioLoad } from '@/lib/cardio-load';
 import { shortWeekday } from '@/lib/dates';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 export default function CardioLoadScreen() {
   const theme = useTheme();
   const { data } = useFocusedQuery(getCardioLoad);

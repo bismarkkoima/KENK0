@@ -234,11 +234,14 @@ export function NightArt() {
 /** White pill button for use inside colored tiles. */
 export function TileButton({
   label,
+  accessibilityLabel = label,
   icon,
   onPress,
   color = '#FFFFFF',
 }: {
-  label: string;
+  /** Leave out for an icon-only button, and give an `accessibilityLabel` instead. */
+  label?: string;
+  accessibilityLabel?: string;
   icon?: AppIcon;
   onPress: () => void;
   color?: string;
@@ -246,7 +249,7 @@ export function TileButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => [
@@ -255,9 +258,11 @@ export function TileButton({
         { opacity: pressed ? 0.7 : 1 },
       ]}>
       {icon && <Icon name={icon} size={16} color={color} />}
-      <ThemedText type="smallBold" style={{ color }}>
-        {label}
-      </ThemedText>
+      {label && (
+        <ThemedText type="smallBold" style={{ color }}>
+          {label}
+        </ThemedText>
+      )}
     </Pressable>
   );
 }

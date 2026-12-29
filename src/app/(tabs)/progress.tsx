@@ -21,6 +21,8 @@ import {
 import { buildInsights } from '@/lib/insights';
 import { WEEKDAYS } from '@/lib/stats';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 export default function ProgressScreen() {
   const theme = useTheme();
   const [period, setPeriod] = useState<Period>('week');

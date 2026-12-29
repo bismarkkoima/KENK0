@@ -19,6 +19,8 @@ import {
   type Reminder,
 } from '@/lib/reminders';
 
+export { ErrorBoundary } from '@/components/load-error';
+
 export default function RemindersScreen() {
   const { data } = useFocusedQuery(getReminders);
   if (!remindersSupported) {

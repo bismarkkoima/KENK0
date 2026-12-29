@@ -26,9 +26,12 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { useEffect } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
+import { NotificationLinks } from '@/components/notification-links';
 import { Colors, FontFiles } from '@/constants/theme';
 import { migrateDb } from '@/db/migrations';
 import { LIVE_ID } from '@/lib/live-notification';
+
+export { ErrorBoundary } from '@/components/load-error';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -129,6 +132,7 @@ export default function RootLayout() {
             options={{ presentation: 'fullScreenModal', headerShown: false }}
           />
         </Stack>
+        <NotificationLinks />
       </SQLiteProvider>
     </ThemeProvider>
   );

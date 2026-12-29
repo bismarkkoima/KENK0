@@ -4,6 +4,8 @@ import * as Sharing from 'expo-sharing';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { Platform } from 'react-native';
 
+import { LIVE_WORKOUT_KEY } from '@/lib/live-workout';
+
 /** Every table holding the person's data. Order matters for restore (no foreign keys today). */
 const TABLES = [
   'settings',
@@ -31,6 +33,8 @@ export async function createBackup(db: SQLiteDatabase): Promise<Backup> {
   const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const tables: Backup['tables'] = {};
   for (const t of TABLES) tables[t] = await db.getAllAsync<Row>(`SELECT * FROM ${t}`);
+  // A workout running right now belongs to this phone, not to the backup.
+  tables.settings = tables.settings?.filter((row) => row.key !== LIVE_WORKOUT_KEY);
   return {
     app: 'kenko',
     format: 1,

@@ -1,6 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, CardTitle, IconTile, Screen } from '@/components/ui';
@@ -12,16 +12,8 @@ import {
   summarizeBackup,
   type Backup,
 } from '@/lib/backup';
-
-function confirm(title: string, message: string): Promise<boolean> {
-  if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
-  return new Promise((resolve) =>
-    Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Restore', style: 'destructive', onPress: () => resolve(true) },
-    ]),
-  );
-}
+import { confirm } from '@/lib/confirm';
+import { restoreReminders } from '@/lib/reminders';
 
 export default function BackupScreen() {
   const db = useSQLiteContext();
@@ -52,15 +44,18 @@ export default function BackupScreen() {
     }
     if (!backup) return;
     const s = summarizeBackup(backup);
-    const ok = await confirm(
-      'Replace data on this phone?',
-      `This backup is from ${s.exportedAt.toLocaleDateString()} and has ${s.workouts} workouts, ${s.meals} meals and ${s.checkins} check-ins. Everything currently on this phone will be replaced.`,
-    );
+    const ok = await confirm({
+      title: 'Replace data on this phone?',
+      message: `This backup is from ${s.exportedAt.toLocaleDateString()} and has ${s.workouts} workouts, ${s.meals} meals and ${s.checkins} check-ins. Everything currently on this phone will be replaced.`,
+      action: 'Restore',
+      destructive: true,
+    });
     if (!ok) return;
     setBusy(true);
     try {
       await restoreBackup(db, backup);
-      setStatus('Restored! Your history is back.');
+      const problem = await restoreReminders(db);
+      setStatus(['Restored! Your history is back.', problem].filter(Boolean).join(' '));
     } catch {
       setStatus('Restore failed — your existing data was left unchanged.');
     } finally {
