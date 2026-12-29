@@ -12,7 +12,7 @@ deep-green-to-black background, glossy 3D accents, light-blue timers and Google 
 - **Summary** — a daily quote and an honest "hope stat" built from *your own* history (e.g.
   "40% of your workouts happen on Friday mornings — that's your power slot") or a cited
   research fact; Activity rings (Move, Exercise, Mindful); your week vs. your plan; level,
-  points and next badge; step count with an hourly chart (iPhone); mood, nutrition, a suggested
+  points and next badge; step count; mood, nutrition, a suggested
   meditation and water.
 - **Home dashboard** — a grid of color-coded tiles (daily boost, daily activity, steps, food,
   heart, mood, hearing, water, cardio load, workouts, rewards, meditation) with a category bar
@@ -21,7 +21,7 @@ deep-green-to-black background, glossy 3D accents, light-blue timers and Google 
   winter, outdoor, mind & body), each with a calorie estimate for your weight. Start a timer and
   tap Finish when you're done — a live notification shows your time and calories meanwhile —
   or enter a session manually.
-- **Health** — daily activity detail, daily cardio load (session-RPE, compared with your own
+- **Health** — daily activity detail with an hourly step chart (iPhone), daily cardio load (session-RPE, compared with your own
   4-week average), heart health (30-second pulse timer, resting heart rate and blood pressure
   with AHA categories) and a hearing guide with safe-exposure times.
 - **Transfer** — move your history between iPhone and Android, or import from Apple Health
@@ -158,7 +158,12 @@ Checks to run before committing:
 ```bash
 npx tsc --noEmit
 npx expo lint
+npm test
 ```
+
+The same checks run on GitHub for every push and pull request (`.github/workflows/checks.yml`).
+Tests live in `src/__tests__` and run the real queries and migrations against an in-memory
+SQLite database.
 
 ## Project layout
 
@@ -179,11 +184,10 @@ src/
     reminders.tsx         Notification reminders
     session/[id].tsx      Guided meditation player
   components/ui.tsx       Shared UI: Screen, Card, Button, Chip, Field, ProgressBar, Stat
-  components/wellness-cards.tsx  Water and mood cards
   components/tip-card.tsx Dismissible hint cards
   data/meditations.ts     Built-in meditation library (scripts + breathing patterns)
   data/workouts.ts        Workout types, MET values and calorie estimates
-  data/mind.ts            Emotions, check-in scales and journal prompts
+  data/mind.ts            Moods, emotions, check-in scales and journal prompts
   db/                     SQLite schema migrations and queries
   hooks/                  Theme and data-loading hooks
   lib/                    Dates, Open Food Facts, reminders, insights, profile, stats,

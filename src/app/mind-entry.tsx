@@ -5,7 +5,6 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, Field, Screen } from '@/components/ui';
-import { MOODS } from '@/components/wellness-cards';
 import { Gradients, OnGradient, Spacing } from '@/constants/theme';
 import {
   EMOTIONS,
@@ -13,6 +12,7 @@ import {
   MIND_SCALES,
   SUPPORT_THRESHOLD,
   SUPPORT_URL,
+  MOODS,
 } from '@/data/mind';
 import { addMindEntry } from '@/db/queries';
 import { useTheme } from '@/hooks/use-theme';

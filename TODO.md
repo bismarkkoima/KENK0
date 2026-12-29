@@ -56,11 +56,11 @@ still need to be reproduced on a phone before fixing.
 
 ## D. Finish and test
 
-- [ ] 25. Small text fixes: "1 steps", the extra space after the name in the greeting, and "Steps
+- [x] 25. Small text fixes: "1 steps", the extra space after the name in the greeting, and "Steps
       are recorded on iPhone" in Trends (Android counts too, while the app is open).
-- [ ] 26. Show the hourly steps chart on iPhone, or remove the claim from the README.
-- [ ] 27. Remove unused code (old water and mood cards) and unused packages.
-- [ ] 28. Add automated tests for calories, goals, streaks, badges, importers and backup/restore,
+- [x] 26. Show the hourly steps chart on iPhone, or remove the claim from the README.
+- [x] 27. Remove unused code (old water and mood cards) and unused packages.
+- [x] 28. Add automated tests for calories, goals, streaks, badges, importers and backup/restore,
       and run them with typecheck and lint on GitHub.
 - [ ] 29. Test on real phones: camera scan, steps, reminders, live notification, speech, file
       export/import. None of these can be checked in a browser.

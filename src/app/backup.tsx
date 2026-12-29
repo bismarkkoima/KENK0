@@ -14,6 +14,7 @@ import {
 } from '@/lib/backup';
 import { confirm } from '@/lib/confirm';
 import { restoreReminders } from '@/lib/reminders';
+import { count } from '@/lib/text';
 
 export default function BackupScreen() {
   const db = useSQLiteContext();
@@ -46,7 +47,7 @@ export default function BackupScreen() {
     const s = summarizeBackup(backup);
     const ok = await confirm({
       title: 'Replace data on this phone?',
-      message: `This backup is from ${s.exportedAt.toLocaleDateString()} and has ${s.workouts} workouts, ${s.meals} meals and ${s.checkins} check-ins. Everything currently on this phone will be replaced.`,
+      message: `This backup is from ${s.exportedAt.toLocaleDateString()} and has ${count(s.workouts, 'workout')}, ${count(s.meals, 'meal')} and ${count(s.checkins, 'check-in')}. Everything currently on this phone will be replaced.`,
       action: 'Restore',
       destructive: true,
     });

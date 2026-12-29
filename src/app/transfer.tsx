@@ -11,16 +11,13 @@ import { useTheme } from '@/hooks/use-theme';
 import { exportBackup, restoreBackup, summarizeBackup } from '@/lib/backup';
 import { confirm } from '@/lib/confirm';
 import { restoreReminders } from '@/lib/reminders';
+import { count } from '@/lib/text';
 import {
   mergeHealthImport,
   pickTransferFile,
   summarizeImport,
   type HealthImport,
 } from '@/lib/transfer';
-
-function count(n: number, word: string) {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
-}
 
 export default function TransferScreen() {
   const db = useSQLiteContext();
@@ -55,7 +52,7 @@ export default function TransferScreen() {
       const s = summarizeBackup(picked.backup);
       const ok = await confirm({
         title: 'Move this Kenko data here?',
-        message: `From ${s.exportedAt.toLocaleDateString()}: ${s.workouts} workouts, ${s.meals} meals and ${s.checkins} check-ins. Everything currently on this phone will be replaced.`,
+        message: `From ${s.exportedAt.toLocaleDateString()}: ${count(s.workouts, 'workout')}, ${count(s.meals, 'meal')} and ${count(s.checkins, 'check-in')}. Everything currently on this phone will be replaced.`,
         action: 'Replace',
         destructive: true,
       });

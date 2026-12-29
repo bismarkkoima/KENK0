@@ -9,9 +9,9 @@ import { GlassText } from '@/components/liquid/glass-text';
 import { ThemedText } from '@/components/themed-text';
 import { NightArt, Tile, TileButton, TileColors, TileGrid } from '@/components/tiles';
 import { ProgressBar, Rings } from '@/components/ui';
-import { MOODS, moodEmoji } from '@/components/wellness-cards';
 import { MaxContentWidth, Spacing, TabBarHeight } from '@/constants/theme';
 import { getMeditation, MEDITATIONS } from '@/data/meditations';
+import { MOODS, moodEmoji } from '@/data/mind';
 import { getWorkoutType } from '@/data/workouts';
 import {
   getDaySummaries,
@@ -35,6 +35,7 @@ import { hopeStatOfTheDay, personalHopeStats, quoteOfTheDay } from '@/lib/motiva
 import { getProfile, levelLabel } from '@/lib/profile';
 import { getLifetimeStats } from '@/lib/stats';
 import { glassControl } from '@/lib/style';
+import { plural } from '@/lib/text';
 
 export { ErrorBoundary } from '@/components/load-error';
 
@@ -339,13 +340,19 @@ function BoostTile({ d }: { d: TileData }) {
 
 function DailyActivityTile({ d }: { d: TileData }) {
   const theme = useTheme();
+  const minutes = Math.round(d.summary.exerciseMinutes);
   const rows = [
-    { icon: 'shoe-print', color: '#4CC44F', value: d.steps.toLocaleString(), unit: 'steps' },
+    {
+      icon: 'shoe-print',
+      color: '#4CC44F',
+      value: d.steps.toLocaleString(),
+      unit: plural(d.steps, 'step'),
+    },
     {
       icon: 'clock-outline',
       color: '#1EA5E9',
-      value: String(Math.round(d.summary.exerciseMinutes)),
-      unit: 'mins',
+      value: String(minutes),
+      unit: plural(minutes, 'min'),
     },
     {
       icon: 'fire',

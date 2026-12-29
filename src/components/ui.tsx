@@ -587,25 +587,6 @@ export function Field({ label, ...props }: TextInputProps & { label?: string }) 
   );
 }
 
-export function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
-  return (
-    <View style={styles.stat}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-      <ThemedText style={styles.statValue}>
-        {value}
-        {unit && (
-          <ThemedText type="small" themeColor="textSecondary">
-            {' '}
-            {unit}
-          </ThemedText>
-        )}
-      </ThemedText>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   fill: {
     flex: 1,

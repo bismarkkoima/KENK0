@@ -73,11 +73,8 @@
           "motionPermission": "Kenko reads your step count to show daily activity on your Summary."
         }
       ],
-      "expo-image",
       "expo-sharing",
-      "expo-sqlite",
-      "expo-status-bar",
-      "expo-web-browser"
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,

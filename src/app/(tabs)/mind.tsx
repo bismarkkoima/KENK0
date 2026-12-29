@@ -19,9 +19,8 @@ import {
   SectionTitle,
   type IconName,
 } from '@/components/ui';
-import { moodEmoji } from '@/components/wellness-cards';
 import { OnGradient, Spacing, type GradientName } from '@/constants/theme';
-import { emotionLabel, MIND_SCALES, SUPPORT_URL } from '@/data/mind';
+import { emotionLabel, MIND_SCALES, SUPPORT_URL, moodEmoji } from '@/data/mind';
 import {
   CATEGORY_LABELS,
   MEDITATIONS,

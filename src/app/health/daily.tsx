@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { AppIcon } from '@/components/icon';
+import { Bars } from '@/components/bars';
 import { ThemedText } from '@/components/themed-text';
 import { Card, CardTitle, IconButton, IconTile, Rings, Screen } from '@/components/ui';
 import { accentText, Spacing, type GradientName } from '@/constants/theme';
 import { formatDuration, getWorkoutType } from '@/data/workouts';
 import { getDaySummaries, getGoals, getWorkoutsBetween } from '@/db/queries';
 import { useFocusedQuery } from '@/hooks/use-focused-query';
+import { useTodaySteps } from '@/hooks/use-steps';
 import { useTheme } from '@/hooks/use-theme';
 import { sessionLoad } from '@/lib/cardio-load';
 import { addDays, formatDayLabel, toDayKey } from '@/lib/dates';
@@ -22,6 +24,9 @@ export default function DailyActivityScreen() {
     const [summary] = await getDaySummaries(db, day, day);
     return { summary, goals: await getGoals(db), workouts: await getWorkoutsBetween(db, day, day) };
   }, day);
+  const live = useTodaySteps();
+  // The phone's own count is newer than the one saved earlier in the day.
+  const steps = Math.max(data?.summary.steps ?? 0, isToday ? (live?.total ?? 0) : 0);
 
   return (
     <Screen tabs={false}>
@@ -55,7 +60,7 @@ export default function DailyActivityScreen() {
                   progress: data.summary.exerciseMinutes / data.goals.exerciseMinutes,
                   color: 'tint',
                 },
-                { progress: data.summary.steps / data.goals.steps, color: 'calm' },
+                { progress: steps / data.goals.steps, color: 'calm' },
               ]}
             />
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
@@ -82,7 +87,7 @@ export default function DailyActivityScreen() {
               icon={{ mci: 'shoe-print' }}
               color="calm"
               label="Steps"
-              value={data.summary.steps ? data.summary.steps.toLocaleString() : '–'}
+              value={steps ? steps.toLocaleString() : '–'}
               unit={`/ ${data.goals.steps.toLocaleString()}`}
             />
             <Metric
@@ -109,6 +114,8 @@ export default function DailyActivityScreen() {
               unit="min"
             />
           </View>
+
+          {isToday && live?.hourly && steps > 0 && <HourlySteps hourly={live.hourly} />}
 
           <Card>
             <CardTitle>Workouts</CardTitle>
@@ -150,6 +157,36 @@ export default function DailyActivityScreen() {
   );
 }
 
+const HOUR_LABELS = [0, 6, 12, 18].map((hour) =>
+  new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' }),
+);
+
+/** Today's steps hour by hour. Only iPhones can report this. */
+function HourlySteps({ hourly }: { hourly: number[] }) {
+  const busiest = hourly.indexOf(Math.max(...hourly));
+  const from = new Date(2000, 0, 1, busiest).toLocaleTimeString(undefined, { hour: 'numeric' });
+  return (
+    <Card>
+      <CardTitle>Steps by hour</CardTitle>
+      <View
+        accessible
+        accessibilityLabel={`Steps by hour. Your busiest hour started at ${from}, with ${hourly[busiest]} steps.`}>
+        <Bars values={hourly} color="calm" height={100} />
+        <View style={styles.hours}>
+          {HOUR_LABELS.map((label) => (
+            <ThemedText key={label} type="small" themeColor="textSecondary" style={styles.flex}>
+              {label}
+            </ThemedText>
+          ))}
+        </View>
+      </View>
+      <ThemedText type="small" themeColor="textSecondary">
+        Busiest hour: {from}, {hourly[busiest].toLocaleString()} steps
+      </ThemedText>
+    </Card>
+  );
+}
+
 function Metric({
   icon,
   color,
@@ -184,6 +221,10 @@ function Metric({
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  hours: {
+    flexDirection: 'row',
+    marginTop: Spacing.one,
   },
   center: {
     textAlign: 'center',

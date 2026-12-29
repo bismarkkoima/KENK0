@@ -1,3 +1,16 @@
+/** How a day felt, from the quick check-in on Summary or a full Mind entry. */
+export const MOODS = [
+  { value: 1, emoji: '😞', label: 'Low' },
+  { value: 2, emoji: '😕', label: 'Meh' },
+  { value: 3, emoji: '😐', label: 'Okay' },
+  { value: 4, emoji: '🙂', label: 'Good' },
+  { value: 5, emoji: '😄', label: 'Great' },
+] as const;
+
+export function moodEmoji(mood: number): string {
+  return MOODS.find((m) => m.value === Math.round(mood))?.emoji ?? '';
+}
+
 export const EMOTIONS = [
   { id: 'happy', label: 'Happy', emoji: '😊' },
   { id: 'calm', label: 'Calm', emoji: '😌' },

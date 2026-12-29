@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDaySummaries, getGoals, getWorkoutsBetween, type DaySummary } from '@/db/queries';
-import { addDays, fromDayKey, toDayKey } from '@/lib/dates';
+import { fromDayKey, toDayKey } from '@/lib/dates';
 
 export type TimeSlot = 'morning' | 'afternoon' | 'evening' | 'night';
 
@@ -141,11 +141,4 @@ export function favouriteSlot(stats: LifetimeStats) {
     count,
     share: count / stats.workouts,
   };
-}
-
-/** Days in [from, to] — a small helper for period maths. */
-export function daysBetween(from: string, to: string) {
-  let n = 0;
-  for (let d = from; d <= to; d = addDays(d, 1)) n++;
-  return n;
 }

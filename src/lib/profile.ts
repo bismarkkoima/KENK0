@@ -41,8 +41,10 @@ export const FOCUSES: { id: Focus; label: string; emoji: string }[] = [
   { id: 'calmer', label: 'Feel calmer', emoji: '🧘' },
 ];
 
-export function getProfile(db: SQLiteDatabase) {
-  return getSetting<Profile>(db, 'profile');
+export async function getProfile(db: SQLiteDatabase): Promise<Profile | null> {
+  const profile = await getSetting<Profile>(db, 'profile');
+  // Phone keyboards add a space after a suggested word, which showed as "Good evening, Sam ."
+  return profile && { ...profile, name: profile.name.trim() };
 }
 
 /**

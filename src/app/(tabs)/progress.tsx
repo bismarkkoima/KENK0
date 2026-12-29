@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Bars } from '@/components/bars';
 import { Icon, type AppIcon } from '@/components/icon';
@@ -22,6 +22,12 @@ import { buildInsights } from '@/lib/insights';
 import { WEEKDAYS } from '@/lib/stats';
 
 export { ErrorBoundary } from '@/components/load-error';
+
+const STEPS_HINT = Platform.select({
+  ios: 'Steps come from your iPhone. History builds up as you use Kenko.',
+  android: 'Steps are counted while Kenko is open. History builds up as you use it.',
+  default: 'Steps are counted in the phone app.',
+});
 
 export default function ProgressScreen() {
   const theme = useTheme();
@@ -147,11 +153,7 @@ export default function ProgressScreen() {
         title="Steps"
         value={t.steps ? formatNumber(perDay(t.steps)) : '–'}
         unit="/ DAY"
-        caption={
-          t.steps
-            ? `Goal ${goals.steps.toLocaleString()} a day`
-            : 'Steps are recorded on iPhone. History builds up as you use Kenko.'
-        }
+        caption={t.steps ? `Goal ${goals.steps.toLocaleString()} a day` : STEPS_HINT}
         color="calm"
         buckets={buckets}
         pick={(b) => b.steps}

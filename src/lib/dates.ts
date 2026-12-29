@@ -17,11 +17,6 @@ export function addDays(day: string, delta: number): string {
   return toDayKey(date);
 }
 
-/** The `count` days ending today, oldest first. */
-export function lastDays(count: number, end: string = toDayKey()): string[] {
-  return Array.from({ length: count }, (_, i) => addDays(end, i - count + 1));
-}
-
 export function formatDayLabel(day: string): string {
   const today = toDayKey();
   if (day === today) return 'Today';
