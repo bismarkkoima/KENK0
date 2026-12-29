@@ -1,0 +1,52 @@
+name: Android APK
+
+# Builds an installable test APK. Run it by hand from the Actions tab, or let it
+# run when this file changes. The APK is under "Artifacts" on the finished run.
+# It is signed with the Expo template's debug key: fine for installing on your
+# own phone, not accepted by Google Play (use the EAS production profile there).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/android-apk.yml
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: npm ci
+      - name: Generate the native Android project
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+      - name: Build the APK
+        working-directory: android
+        # Real phones only (32- and 64-bit ARM); leaving out emulators keeps it smaller.
+        run: >-
+          ./gradlew :app:assembleRelease --no-daemon
+          -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+          -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+      - name: Verify the signature
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Kenko-1.0.0.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs Kenko-1.0.0.apk
+          ls -lh Kenko-1.0.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kenko-apk
+          path: Kenko-1.0.0.apk
+          if-no-files-found: error
