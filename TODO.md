@@ -17,7 +17,7 @@ still need to be reproduced on a phone before fixing.
       run without the C++ runtime.
 - [x] 2. Update Expo packages to the SDK 58 patch versions (`npx expo install --fix`; 27 are
       behind), then re-run typecheck, lint, expo-doctor and all three bundles.
-- [ ] 3. Review the `npm audit` findings and apply fixes that don't break Expo.
+- [x] 3. Review the `npm audit` findings and apply fixes that don't break Expo.
 
 ## B. Liquid glass look
 
