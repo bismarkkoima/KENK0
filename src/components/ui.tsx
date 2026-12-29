@@ -1,7 +1,5 @@
-import { BlurView } from 'expo-blur';
 import { useId, type PropsWithChildren, type ReactNode } from 'react';
 import {
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,47 +13,31 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, G, LinearGradient, Stop } from 'react-native-svg';
 
 import { Icon, type AppIcon } from '@/components/icon';
+import { GlassText } from '@/components/liquid/glass-text';
+import { LiquidSurface, Water } from '@/components/liquid/liquid-surface';
+import { cardPalette, mixHex } from '@/components/liquid/palette';
 import { ThemedText } from '@/components/themed-text';
 import {
-  BottomTabInset,
   FontFiles,
   Gradients,
   MaxContentWidth,
   OnGradient,
   Radius,
   Spacing,
-  WebTabBarHeight,
+  TabBarHeight,
   type GradientName,
   type ThemeColor,
 } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { linearGradient, radialGlow, withAlpha } from '@/lib/style';
+import { glassControl, linearGradient, withAlpha } from '@/lib/style';
 
 export type IconName = AppIcon;
 
-/**
- * Real backdrop blur on iOS and web. Android's blur needs a dedicated target view and is costly
- * in scrolling lists, so there glass falls back to a denser translucent fill.
- */
-const SUPPORTS_BLUR = Platform.OS === 'ios' || Platform.OS === 'web';
-
-/** Soft colored glows behind full-screen experiences like the meditation player. */
-export function AuroraBackground({ variant = 'default' }: { variant?: 'default' | 'calm' }) {
-  const theme = useTheme();
-  const [a, b, c] =
-    variant === 'calm'
-      ? [theme.aurora2, theme.calmSoft, theme.aurora3]
-      : [theme.aurora1, theme.aurora2, theme.aurora3];
-  return (
-    <View
-      pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]}>
-      <View style={[styles.blob, styles.blobTopLeft, radialGlow(a)]} />
-      <View style={[styles.blob, styles.blobRight, radialGlow(b)]} />
-      <View style={[styles.blob, styles.blobBottom, radialGlow(c)]} />
-    </View>
-  );
+/** Blue-violet water behind full-screen experiences like the meditation player. */
+export function AuroraBackground() {
+  const dark = useColorScheme() === 'dark';
+  return <Water variant={dark ? 'calm' : 'pale'} />;
 }
 
 /** Scrollable page with a large rounded title, safe-area padding and a capped width. */
@@ -70,16 +52,16 @@ export function Screen({
 
   return (
     <View style={styles.fill}>
-      <Backdrop />
+      {/* The tabs share one backdrop, drawn by their layout. */}
+      {!tabs && <Backdrop />}
       <ScrollView
         style={styles.fill}
         contentContainerStyle={[
           styles.screenContent,
           {
-            // Tab screens draw under the status bar (and, on web, under the top tab bar);
-            // stack screens already sit below a header.
-            paddingTop: (tabs ? insets.top + WebTabBarHeight : 0) + Spacing.three,
-            paddingBottom: insets.bottom + (tabs ? BottomTabInset : 0) + Spacing.six,
+            // Tab screens draw under the status bar; stack screens already sit below a header.
+            paddingTop: (tabs ? insets.top : 0) + Spacing.three,
+            paddingBottom: insets.bottom + (tabs ? TabBarHeight : 0) + Spacing.six,
           },
         ]}
         keyboardShouldPersistTaps="handled">
@@ -92,7 +74,13 @@ export function Screen({
                     {subtitle}
                   </ThemedText>
                 )}
-                <ThemedText type="subtitle">{title}</ThemedText>
+                <GlassText
+                  text={title}
+                  font="sans"
+                  fontSize={36}
+                  lineHeight={42}
+                  letterSpacing={-1}
+                />
               </View>
               {right && <View style={styles.headerRight}>{right}</View>}
             </View>
@@ -104,92 +92,65 @@ export function Screen({
   );
 }
 
-/**
- * The app background: deep green fading to near-black, lit by a warm glow at the top (a soft
- * mint wash in light mode).
- */
+/** The app background: still green water, lit from above (pale mint in light mode). */
 export function Backdrop() {
-  const theme = useTheme();
   const dark = useColorScheme() === 'dark';
-  return (
-    <View
-      pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        { backgroundColor: theme.background },
-        dark
-          ? linearGradient('#25332B', '#0A110E', 180)
-          : linearGradient('#F6F8F1', '#E6EFEA', 180),
-      ]}>
-      <View
-        style={[styles.glow, radialGlow(dark ? 'rgba(214,160,40,0.38)' : 'rgba(255,196,90,0.32)')]}
-      />
-    </View>
-  );
+  return <Water variant={dark ? 'deep' : 'pale'} />;
 }
 
-/** Frosted-glass surface: blur + translucent fill + light sheen along the top edge. */
+/** A clear glass bar or panel, for controls that float above the content. */
 export function Glass({
   children,
   style,
   radius = Radius.card,
-  strong = false,
-}: PropsWithChildren<{ style?: StyleProp<ViewStyle>; radius?: number; strong?: boolean }>) {
-  const theme = useTheme();
-  const scheme = useColorScheme();
-  const fill = strong || !SUPPORTS_BLUR ? theme.glassStrong : theme.glass;
-
+}: PropsWithChildren<{ style?: StyleProp<ViewStyle>; radius?: number }>) {
+  const dark = useColorScheme() === 'dark';
   return (
-    <View style={[styles.glass, { borderRadius: radius, borderColor: theme.glassBorder }, style]}>
-      <View style={[StyleSheet.absoluteFill, styles.clip, { borderRadius: radius }]}>
-        {SUPPORTS_BLUR && (
-          <BlurView
-            intensity={40}
-            tint={scheme === 'dark' ? 'dark' : 'light'}
-            style={StyleSheet.absoluteFill}
-          />
-        )}
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: fill }]} />
-        <View style={[styles.sheen, linearGradient(theme.glassSheen, 'transparent', 180)]} />
-      </View>
+    <View style={style}>
+      <LiquidSurface palette={cardPalette(dark)} radius={radius} wave={0.6} />
       {children}
     </View>
   );
 }
 
-/**
- * Solid rounded card. Pass `accent` for the Fitness-style tinted card, whose background is a
- * dim wash of the accent color.
- */
+/** Glass card. Pass `accent` to tint the glass with one of the accent colors. */
 export function Card({
   children,
   style,
   accent,
 }: PropsWithChildren<{ style?: StyleProp<ViewStyle>; accent?: GradientName }>) {
   const theme = useTheme();
-  const scheme = useColorScheme();
-  const dark = scheme === 'dark';
-  const background = accent
-    ? withAlpha(theme[Gradients[accent][0]], dark ? 0.14 : 0.13)
-    : theme.backgroundElement;
-  // A lit top edge and a soft drop shadow lift the card off the background.
-  const edge = accent
-    ? withAlpha(theme[Gradients[accent][0]], dark ? 0.35 : 0.25)
-    : dark
-      ? 'rgba(140,255,190,0.10)'
-      : 'rgba(255,255,255,1)';
+  const dark = useColorScheme() === 'dark';
+  const palette = cardPalette(dark, accent && theme[Gradients[accent][0]]);
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: background,
-          borderTopColor: edge,
-          borderTopWidth: 1,
-          boxShadow: dark ? '0 10px 24px rgba(0,0,0,0.55)' : `0 8px 22px ${theme.shadow}`,
-        },
-        style,
-      ]}>
+    <View style={[styles.card, style]}>
+      <LiquidSurface palette={palette} seed={accent ? 2.4 : 1} />
+      {children}
+    </View>
+  );
+}
+
+/** Large panel of brightly colored glass that leads a screen. Text on it uses `OnGradient`. */
+export function GlassHero({
+  name,
+  style,
+  children,
+}: PropsWithChildren<{ name: GradientName; style?: StyleProp<ViewStyle> }>) {
+  const theme = useTheme();
+  const [from, to] = Gradients[name];
+  return (
+    <View style={style}>
+      <LiquidSurface
+        palette={{
+          top: mixHex(theme[from], theme[to], 0.45),
+          bottom: theme[from],
+          rim: mixHex(theme[to], '#FFFFFF', 0.6),
+        }}
+        radius={34}
+        wave={1.9}
+        seed={3}
+        bubbles
+      />
       {children}
     </View>
   );
@@ -242,7 +203,9 @@ export function GradientFill({
       style={[
         linearGradient(theme[to], theme[from], 180),
         {
-          boxShadow: `0 6px 18px ${withAlpha(theme[from], 0.45)}, inset 0 -3px 8px rgba(0,0,0,0.22), inset 0 2px 1px rgba(255,255,255,0.45)`,
+          borderWidth: 1,
+          borderColor: withAlpha(mixHex(theme[to], '#FFFFFF', 0.5), 0.8),
+          boxShadow: `0 4px 16px ${withAlpha(theme[from], 0.35)}, inset 0 -4px 9px rgba(0,0,0,0.20), inset 0 0 8px rgba(255,255,255,0.30), inset 0 2px 1px rgba(255,255,255,0.5)`,
         },
         style,
       ]}>
@@ -355,6 +318,19 @@ export function Rings({
                 strokeWidth={stroke}
                 fill="none"
               />
+              {/* Lit walls of the tube. */}
+              {[r - stroke / 2 + 0.6, r + stroke / 2 - 0.6].map((edge) => (
+                <Circle
+                  key={edge}
+                  cx={c}
+                  cy={c}
+                  r={edge}
+                  stroke={mixHex(theme[Gradients[ring.color][1]], '#FFFFFF', 0.25)}
+                  strokeOpacity={0.55}
+                  strokeWidth={1.1}
+                  fill="none"
+                />
+              ))}
               {clamped > 0 && (
                 // Soft glow under the progress arc.
                 <Circle
@@ -385,6 +361,19 @@ export function Rings({
                   transform={`rotate(-90 ${c} ${c})`}
                 />
               )}
+              {/* Shine along the top of the tube. */}
+              <Circle
+                cx={c}
+                cy={c}
+                r={r + stroke * 0.2}
+                stroke="#FFFFFF"
+                strokeOpacity={0.4}
+                strokeWidth={Math.max(1, stroke * 0.1)}
+                strokeLinecap="round"
+                fill="none"
+                strokeDasharray={`${circumference * 0.2} ${circumference}`}
+                transform={`rotate(-150 ${c} ${c})`}
+              />
             </G>
           );
         })}
@@ -410,6 +399,7 @@ export function Button({
   icon?: IconName;
 }) {
   const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
   const primary = variant === 'primary';
   const textColor = primary ? OnGradient[color] : theme.text;
   const content = (
@@ -435,9 +425,7 @@ export function Button({
           {content}
         </GradientFill>
       ) : (
-        <View style={[styles.button, { backgroundColor: theme.backgroundSelected }]}>
-          {content}
-        </View>
+        <View style={[styles.button, glassControl(dark)]}>{content}</View>
       )}
     </Pressable>
   );
@@ -471,10 +459,9 @@ export function IconButton({
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: scheme === 'dark' ? theme.backgroundSelected : theme.backgroundElement,
           transform: [{ scale: pressed ? 0.92 : 1 }],
         },
-        scheme !== 'dark' && { boxShadow: `0 2px 8px ${theme.shadow}` },
+        glassControl(scheme === 'dark'),
       ]}>
       <Icon name={icon} size={size * 0.44} color={theme[color ?? 'text']} />
     </Pressable>
@@ -550,7 +537,7 @@ export function Chip({
   onPress: () => void;
   color?: GradientName;
 }) {
-  const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
   return (
     <Pressable
       accessibilityRole="button"
@@ -564,7 +551,7 @@ export function Chip({
           </ThemedText>
         </GradientFill>
       ) : (
-        <View style={[styles.chip, { backgroundColor: theme.backgroundSelected }]}>
+        <View style={[styles.chip, glassControl(dark)]}>
           <ThemedText type="smallBold">{label}</ThemedText>
         </View>
       )}
@@ -574,6 +561,7 @@ export function Chip({
 
 export function Field({ label, ...props }: TextInputProps & { label?: string }) {
   const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
   return (
     <View style={styles.field}>
       {label && (
@@ -588,7 +576,8 @@ export function Field({ label, ...props }: TextInputProps & { label?: string }) 
           styles.input,
           {
             color: theme.text,
-            backgroundColor: theme.backgroundSelected,
+            backgroundColor: dark ? 'rgba(4,14,10,0.45)' : 'rgba(255,255,255,0.75)',
+            borderColor: dark ? 'rgba(190,235,215,0.22)' : 'rgba(70,130,105,0.30)',
             fontFamily: FontFiles.DMSans[400],
           },
           props.style,
@@ -621,38 +610,12 @@ const styles = StyleSheet.create({
   fill: {
     flex: 1,
   },
-  glow: {
-    position: 'absolute',
-    top: -260,
-    alignSelf: 'center',
-    width: 620,
-    height: 460,
-    borderRadius: 310,
-  },
   center: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   flexShrink: {
     flexShrink: 1,
-  },
-  blob: {
-    position: 'absolute',
-    width: 520,
-    height: 520,
-    borderRadius: 260,
-  },
-  blobTopLeft: {
-    top: -220,
-    left: -200,
-  },
-  blobRight: {
-    top: 180,
-    right: -260,
-  },
-  blobBottom: {
-    bottom: -240,
-    left: -80,
   },
   screenContent: {
     flexDirection: 'row',
@@ -677,9 +640,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two + 4,
   },
-  glass: {
-    borderWidth: StyleSheet.hairlineWidth,
-  },
   gloss: {
     position: 'absolute',
     top: 0,
@@ -689,19 +649,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 999,
     borderTopRightRadius: 999,
   },
-  clip: {
-    overflow: 'hidden',
-  },
-  sheen: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 48,
-    opacity: 0.6,
-  },
   card: {
-    borderRadius: Radius.card,
     padding: Spacing.four - 4,
     gap: Spacing.three,
   },
@@ -757,7 +705,8 @@ const styles = StyleSheet.create({
     flexBasis: 'auto',
   },
   input: {
-    borderRadius: 14,
+    borderRadius: 16,
+    borderWidth: 1,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 6,
     fontSize: 16,

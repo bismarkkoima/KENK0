@@ -3,21 +3,14 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Droplet } from '@/components/droplet';
 import { Icon, type AppIcon } from '@/components/icon';
-import { LiquidTile } from '@/components/liquid/liquid-tile';
+import { GlassText } from '@/components/liquid/glass-text';
 import { ThemedText } from '@/components/themed-text';
-import {
-  NightArt,
-  OrbArt,
-  RingsArt,
-  Tile,
-  TileButton,
-  TileColors,
-  TileGrid,
-} from '@/components/tiles';
-import { Backdrop, ProgressBar, Rings } from '@/components/ui';
+import { NightArt, Tile, TileButton, TileColors, TileGrid } from '@/components/tiles';
+import { ProgressBar, Rings } from '@/components/ui';
 import { MOODS, moodEmoji } from '@/components/wellness-cards';
-import { BottomTabInset, MaxContentWidth, Spacing, WebTabBarHeight } from '@/constants/theme';
+import { MaxContentWidth, Spacing, TabBarHeight } from '@/constants/theme';
 import { getMeditation, MEDITATIONS } from '@/data/meditations';
 import {
   getDaySummaries,
@@ -38,6 +31,7 @@ import { bloodPressureCategory, getVitals } from '@/lib/heart';
 import { hopeStatOfTheDay, personalHopeStats, quoteOfTheDay } from '@/lib/motivation';
 import { getProfile, levelLabel } from '@/lib/profile';
 import { getLifetimeStats } from '@/lib/stats';
+import { glassControl } from '@/lib/style';
 
 type Category = 'overview' | 'activity' | 'heart' | 'mind' | 'food';
 
@@ -119,14 +113,13 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.fill}>
-      <Backdrop />
       <ScrollView
         style={styles.fill}
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: insets.top + WebTabBarHeight + Spacing.two,
-            paddingBottom: insets.bottom + BottomTabInset + Spacing.six,
+            paddingTop: insets.top + Spacing.two,
+            paddingBottom: insets.bottom + TabBarHeight + Spacing.six,
           },
         ]}>
         <View style={styles.column}>
@@ -141,10 +134,12 @@ export default function HomeScreen() {
               <ThemedText themeColor="textSecondary">{intro.text}</ThemedText>
             </View>
           ) : (
-            <ThemedText type="quote" style={styles.greeting}>
-              {greeting()}
-              {data?.profile?.name ? `, ${data.profile.name}` : ''}.
-            </ThemedText>
+            <GlassText
+              text={`${greeting()}${data?.profile?.name ? `, ${data.profile.name}` : ''}.`}
+              fontSize={24}
+              lineHeight={31}
+              style={styles.greeting}
+            />
           )}
 
           {data && (
@@ -247,7 +242,7 @@ function Header({ name }: { name: string }) {
   const theme = useTheme();
   return (
     <View style={styles.header}>
-      <ThemedText style={styles.wordmark}>Kenko</ThemedText>
+      <GlassText text="Kenko" font="sans" fontSize={26} lineHeight={32} letterSpacing={-0.6} />
       <View style={styles.headerRight}>
         <Pressable
           accessibilityRole="button"
@@ -274,14 +269,7 @@ function CategoryBar({ value, onChange }: { value: Category; onChange: (c: Categ
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
   return (
-    <View
-      style={[
-        styles.categoryBar,
-        {
-          borderColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.06)',
-          backgroundColor: dark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.7)',
-        },
-      ]}>
+    <View style={[styles.categoryBar, glassControl(dark)]}>
       {CATEGORIES.map((c) => {
         const selected = c.id === value;
         return (
@@ -293,8 +281,9 @@ function CategoryBar({ value, onChange }: { value: Category; onChange: (c: Categ
             onPress={() => onChange(c.id)}
             style={[
               styles.categoryItem,
+              selected && glassControl(dark),
               selected && {
-                backgroundColor: dark ? 'rgba(255,255,255,0.16)' : 'rgba(14,122,96,0.14)',
+                backgroundColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(14,122,96,0.12)',
               },
             ]}>
             <Icon name={c.icon} size={22} color={selected ? theme.text : theme.textSecondary} />
@@ -310,28 +299,29 @@ function CategoryBar({ value, onChange }: { value: Category; onChange: (c: Categ
 function BoostTile({ d }: { d: TileData }) {
   const stat = hopeStatOfTheDay(d.hope, d.hopeOffset);
   return (
-    <LiquidTile
+    <Tile
       title="Daily boost"
+      color="energy"
+      wide
+      height="auto"
       onPress={d.nextHope}
       accessibilityLabel="Daily boost. Tap for another encouraging stat"
       palette={{ top: '#2B6FB0', bottom: '#2546A4', rim: '#A6D8F5' }}
-      orb={{
-        icon: { mci: 'fire' },
-        radius: 46,
-        deep: '#B8480F',
-        light: '#FFA94D',
-        iconColor: '#FFC27A',
-      }}>
-      <ThemedText type="quote" style={styles.boostQuote}>
-        {quoteOfTheDay()}
-      </ThemedText>
+      orb={{ icon: { mci: 'fire' }, from: '#D9621A', to: '#FFC065', size: 92 }}>
+      <GlassText
+        text={quoteOfTheDay()}
+        fontSize={21}
+        lineHeight={28}
+        colors={['#A5D8FF', '#D3ECFF', '#B4DCFF']}
+        style={styles.boostQuote}
+      />
       <ThemedText style={styles.boostStat}>{stat.text}</ThemedText>
       {stat.source && (
         <ThemedText type="small" style={styles.boostSource}>
           Source: {stat.source}
         </ThemedText>
       )}
-    </LiquidTile>
+    </Tile>
   );
 }
 
@@ -358,9 +348,7 @@ function DailyActivityTile({ d }: { d: TileData }) {
         <View style={styles.dailyList}>
           {rows.map((r) => (
             <View key={r.unit} style={styles.dailyItem}>
-              <View style={[styles.dot, { backgroundColor: r.color }]}>
-                <Icon name={{ mci: r.icon as never }} size={13} color="#FFFFFF" />
-              </View>
+              <Droplet icon={{ mci: r.icon as never }} color={r.color} />
               <ThemedText style={styles.dailyValue}>
                 {r.value}{' '}
                 <ThemedText type="smallBold" themeColor="textSecondary">
@@ -444,7 +432,7 @@ function FoodTile({ d, wide = false }: { d: TileData; wide?: boolean }) {
       color="food"
       wide={wide}
       onPress={() => router.push('/food')}
-      art={<OrbArt icon={{ mci: 'fruit-citrus' }} from="#FF8A1A" to="#FFD36B" size={78} />}
+      orb={{ icon: { mci: 'fruit-citrus' }, from: '#FF8A1A', to: '#FFD36B', size: 64 }}
       body={
         eaten
           ? `${eaten.toLocaleString()} of ${d.goals.calories.toLocaleString()} kcal`
@@ -471,7 +459,7 @@ function HeartTile({ d }: { d: TileData }) {
       color="heart"
       wide
       onPress={() => router.push('/health/heart')}
-      art={<RingsArt icon={{ mci: 'heart' }} color="#E546C8" size={130} />}
+      orb={{ icon: { mci: 'heart' }, from: '#E546C8', to: '#FF9AE6', size: 84 }}
       body={
         parts.length
           ? parts.join(' · ')
@@ -488,7 +476,7 @@ function VitalsTile({ d }: { d: TileData }) {
       title="Vitals"
       color="vitals"
       onPress={() => router.push('/health/heart')}
-      art={<RingsArt icon={{ mci: 'gauge' }} color="#22D3EE" size={110} />}
+      orb={{ icon: { mci: 'gauge' }, from: '#0FA5BD', to: '#7CEBFA', size: 64 }}
       body={category ? `Blood pressure: ${category.label}` : 'Learn how vitals tracking works.'}
     />
   );
@@ -501,7 +489,7 @@ function MoodTile({ d, wide = false }: { d: TileData; wide?: boolean }) {
         title="Mood"
         color="mood"
         onPress={() => router.push('/mind-entry')}
-        art={<OrbArt icon={{ mci: 'flower' }} from="#FF3FA4" to="#FF9AD0" size={76} />}
+        orb={{ icon: { mci: 'flower' }, from: '#FF3FA4', to: '#FF9AD0', size: 64 }}
         body={d.checkin ? 'Checked in today. Tap to journal.' : 'How are you feeling today?'}>
         {d.checkin && <ThemedText style={styles.moodEmoji}>{moodEmoji(d.checkin.mood)}</ThemedText>}
       </Tile>
@@ -512,7 +500,7 @@ function MoodTile({ d, wide = false }: { d: TileData; wide?: boolean }) {
       title="How are you feeling?"
       color="mood"
       wide
-      art={<OrbArt icon={{ mci: 'flower' }} from="#FF3FA4" to="#FF9AD0" size={76} />}
+      orb={{ icon: { mci: 'flower' }, from: '#FF3FA4', to: '#FF9AD0', size: 64 }}
       body="Tap a face for a quick check-in.">
       <View style={styles.moodRow}>
         {MOODS.map((m) => {
@@ -540,7 +528,7 @@ function HearingTile() {
       title="Hearing"
       color="hearing"
       onPress={() => router.push('/health/hearing')}
-      art={<RingsArt icon={{ mci: 'waveform' }} color="#7A4A35" size={110} />}
+      orb={{ icon: { mci: 'waveform' }, from: '#B0673F', to: '#F0BE98', size: 64 }}
       body="Learn how sound exposure affects your hearing."
     />
   );
@@ -551,7 +539,7 @@ function WaterTile({ d }: { d: TileData }) {
     <Tile
       title="Water"
       color="water"
-      art={<OrbArt icon={{ mci: 'cup-water' }} from="#1F7FE0" to="#7CC4FF" size={70} />}>
+      orb={{ icon: { mci: 'cup-water' }, from: '#1F7FE0', to: '#7CC4FF', size: 64 }}>
       <ThemedText style={styles.tileNumber}>
         {(d.summary.waterMl / 1000).toFixed(2).replace(/0$/, '')}
         <ThemedText style={styles.tileUnit}> / {(d.goals.waterMl / 1000).toFixed(1)} L</ThemedText>
@@ -568,7 +556,7 @@ function CardioTile({ d, wide = false }: { d: TileData; wide?: boolean }) {
       color="cardio"
       wide={wide}
       onPress={() => router.push('/health/cardio-load')}
-      art={<RingsArt icon={{ mci: 'speedometer' }} color="#2F9BFF" size={wide ? 140 : 110} />}
+      orb={{ icon: { mci: 'speedometer' }, from: '#1F86F0', to: '#8CCBFF', size: 64 }}
       body={
         d.cardio.today > 0 || d.cardio.ratio !== null
           ? `Today ${d.cardio.today} · ${d.cardio.status.short}`
@@ -586,7 +574,7 @@ function WorkoutsTile({ d }: { d: TileData }) {
       title="Workouts this week"
       color="activity"
       onPress={() => router.push('/activity')}
-      art={<OrbArt icon={{ mci: 'timer' }} from="#11A07C" to="#6FE3C1" size={72} />}>
+      orb={{ icon: { mci: 'timer' }, from: '#11A07C', to: '#6FE3C1', size: 64 }}>
       <ThemedText style={styles.tileNumber}>
         {done}
         <ThemedText style={styles.tileUnit}> of {d.goals.weeklyWorkouts}</ThemedText>
@@ -605,7 +593,7 @@ function RewardsTile({ d }: { d: TileData }) {
       title="Rewards"
       color="rewards"
       onPress={() => router.push('/badges')}
-      art={<OrbArt icon={{ mci: 'trophy' }} from="#F5A300" to="#FFE27A" size={72} />}
+      orb={{ icon: { mci: 'trophy' }, from: '#F5A300', to: '#FFE27A', size: 64 }}
       body={
         d.newBadges > 0
           ? `${d.newBadges} new badge${d.newBadges === 1 ? '' : 's'}!`
@@ -639,7 +627,7 @@ function PlanTile({ d }: { d: TileData }) {
       title="Fitness plan"
       color="fitness"
       onPress={() => router.push('/profile')}
-      art={<OrbArt icon={{ mci: 'shield-star' }} from="#14B88F" to="#9AF0D3" size={70} />}
+      orb={{ icon: { mci: 'shield-star' }, from: '#14B88F', to: '#9AF0D3', size: 64 }}
       body={
         d.profile
           ? `${levelLabel(d.profile.fitnessLevel)} · ${d.goals.exerciseMinutes} min a day`
@@ -655,7 +643,7 @@ function StartWorkoutTile() {
       title="Start a workout"
       color="activity"
       onPress={() => router.push('/activity')}
-      art={<OrbArt icon={{ mci: 'run-fast' }} from="#11A07C" to="#6FE3C1" size={72} />}
+      orb={{ icon: { mci: 'run-fast' }, from: '#11A07C', to: '#6FE3C1', size: 64 }}
       body="59 sports, live timer and notifications."
     />
   );
@@ -667,7 +655,7 @@ function JournalTile() {
       title="Journal"
       color="heart"
       onPress={() => router.push('/mind-entry')}
-      art={<OrbArt icon={{ mci: 'notebook' }} from="#B565C9" to="#E9B6FF" size={70} />}
+      orb={{ icon: { mci: 'notebook' }, from: '#B565C9', to: '#E9B6FF', size: 64 }}
       body="Write how you feel — only you can see it."
     />
   );
@@ -679,7 +667,7 @@ function ScanTile() {
       title="Log a meal"
       color="food"
       onPress={() => router.push('/add-meal')}
-      art={<OrbArt icon={{ mci: 'barcode-scan' }} from="#FF8A1A" to="#FFD36B" size={70} />}
+      orb={{ icon: { mci: 'barcode-scan' }, from: '#FF8A1A', to: '#FFD36B', size: 64 }}
       body="Search, scan a barcode or enter it."
     />
   );
@@ -704,12 +692,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  wordmark: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: 700,
-    letterSpacing: -0.6,
-  },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -728,7 +710,6 @@ const styles = StyleSheet.create({
   categoryBar: {
     flexDirection: 'row',
     borderRadius: 999,
-    borderWidth: 1,
     padding: 4,
   },
   categoryItem: {
@@ -748,13 +729,8 @@ const styles = StyleSheet.create({
   },
   greeting: {
     paddingHorizontal: Spacing.one,
-    fontSize: 22,
-    lineHeight: 28,
   },
   boostQuote: {
-    color: '#BFE4FF',
-    fontSize: 21,
-    lineHeight: 28,
     marginTop: Spacing.two,
     marginRight: 84,
   },
@@ -780,13 +756,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-  },
-  dot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   dailyValue: {
     fontSize: 22,

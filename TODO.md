@@ -21,20 +21,20 @@ still need to be reproduced on a phone before fixing.
 
 ## B. Liquid glass look
 
-- [ ] 4. Add `@shopify/react-native-skia` (included in Expo Go). Build one prototype: the Daily
+- [x] 4. Add `@shopify/react-native-skia` (included in Expo Go). Build one prototype: the Daily
       boost tile with wavy edge, bright rim, inner refraction and bubbles. **Check it on your
       phone and agree on the look before continuing.**
-- [ ] 5. New background: deep green water with soft light patterns and a few bubbles.
-- [ ] 6. Turn the prototype into a shared glass surface and use it in `Tile` and `Card`.
-- [ ] 7. Glass orbs (fire, food, water...) and droplet-shaped icons for steps, minutes, calories.
-- [ ] 8. Glass-tube activity rings.
-- [ ] 9. Glass category bar, buttons, chips and header icons.
-- [ ] 10. Glass bottom tab bar with the wavy top edge. The native tab bar can't take this shape,
+- [x] 5. New background: deep green water with soft light patterns and a few bubbles.
+- [x] 6. Turn the prototype into a shared glass surface and use it in `Tile` and `Card`.
+- [x] 7. Glass orbs (fire, food, water...) and droplet-shaped icons for steps, minutes, calories.
+- [x] 8. Glass-tube activity rings.
+- [x] 9. Glass category bar, buttons, chips and header icons.
+- [x] 10. Glass bottom tab bar with the wavy top edge. The native tab bar can't take this shape,
       so it needs a custom one.
-- [ ] 11. Gradient glass text for the wordmark, greeting and quote; body text stays plain.
-- [ ] 12. Apply it to the other screens: Activity, Food, Mind, Trends, Health, Settings, modals,
+- [x] 11. Gradient glass text for the wordmark, greeting and quote; body text stays plain.
+- [x] 12. Apply it to the other screens: Activity, Food, Mind, Trends, Health, Settings, modals,
       workout timer and meditation player.
-- [ ] 13. Design the light-mode version (the target only shows dark).
+- [x] 13. Design the light-mode version (the target only shows dark).
 - [ ] 14. Check text contrast, "reduce motion" and scrolling speed on your Android phone. Use a
       simpler static glass where it is slow.
 

@@ -1,6 +1,7 @@
 import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
 import { StyleSheet } from 'react-native';
 
+import { STATIC_CANVAS } from '@/components/liquid/static-canvas';
 import { BLEED, type LiquidCanvasProps } from '@/components/liquid/types';
 
 /**
@@ -13,6 +14,10 @@ uniform float2 size;     // canvas size, including the bleed on every side
 uniform float bleed;
 uniform float radius;
 uniform float seed;
+uniform float wave;
+uniform float opacity;
+uniform float pale;       // 1 = pale glass, drawn with a colored edge instead of a white one
+uniform float bubbles;
 uniform float3 top;      // body color at the top, and at the bottom
 uniform float3 bottom;
 uniform float3 rim;
@@ -29,10 +34,10 @@ float smax(float a, float b, float k) {
 float body(float2 p) {
   float2 half_ = size * 0.5 - bleed;
   float2 c = p - size * 0.5;
-  float wave = sin(c.x * 0.026 + seed) * 1.9 + sin(c.y * 0.031 + seed * 1.7) * 1.9
-             + sin((c.x + c.y) * 0.017 + seed * 2.3) * 1.3;
-  float2 q = abs(c) - half_ + radius + 3.0;
-  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius + wave;
+  float w = (sin(c.x * 0.026 + seed) + sin(c.y * 0.031 + seed * 1.7)
+          + sin((c.x + c.y) * 0.017 + seed * 2.3) * 0.7) * wave;
+  float2 q = abs(c) - half_ + radius + 1.0 + wave;
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius + w;
   if (orb.z > 0.0) d = smax(d, orb.z + 7.0 - length(p - orb.xy), 16.0);
   return d;
 }
@@ -69,18 +74,19 @@ half4 main(float2 p) {
   float3 col = mix(top, bottom, smoothstep(0.0, 1.0, uv.y * 0.85 + uv.x * 0.15));
   float edge = exp(-depth / 13.0);
   float lit = dot(n, normalize(float2(-0.55, -0.83)));
-  col += rim * edge * (0.05 + 0.20 * max(lit, 0.0) + 0.12 * max(-lit, 0.0));
+  float add = 1.0 - 0.75 * pale;  // light added to pale glass would wash it out
+  col += add * rim * edge * (0.05 + 0.20 * max(lit, 0.0) + 0.12 * max(-lit, 0.0));
   // Threads of light, kept away from the text in the middle left.
   float quiet = smoothstep(0.35, 1.0, uv.x) * 0.75 + exp(-depth / 16.0) * 0.6;
-  col += rim * caustic(p) * 0.26 * quiet;
+  col = mix(col + rim * caustic(p) * 0.26 * quiet, mix(col, rim, caustic(p) * 0.22 * quiet), pale);
   // Thickness of the glass: a dark line inside the rim, then a second faint reflection.
-  col *= 1.0 - 0.30 * smoothstep(3.2, 0.0, abs(depth - 5.0));
-  col += rim * 0.17 * smoothstep(1.6, 0.0, abs(depth - 8.5)) * (0.35 + 0.65 * abs(lit));
+  col *= 1.0 - (0.30 - 0.24 * pale) * smoothstep(3.2, 0.0, abs(depth - 5.0));
+  col += add * rim * 0.17 * smoothstep(1.6, 0.0, abs(depth - 8.5)) * (0.35 + 0.65 * abs(lit));
   // The rim itself, brightest where it faces the light and on the far side.
   // It thins and fades along the edge, as light on a real droplet does.
   float vary = 0.72 + 0.28 * sin(p.x * 0.035 + p.y * 0.022 + seed * 3.0);
   float line = smoothstep(1.5, 0.0, abs(depth - 1.3)) * vary;
-  col = mix(col, mix(rim, float3(1.0), 0.55), line * (0.34 + 0.5 * pow(abs(lit), 2.0)));
+  col = mix(col, mix(rim, float3(1.0), 0.55 * (1.0 - pale)), line * (0.34 + 0.5 * pow(abs(lit), 2.0)));
 
   if (orb.z > 0.0) {
     // Orange light from the orb spilling into the glass around it.
@@ -92,9 +98,10 @@ half4 main(float2 p) {
             + bubble(p, float2(size.x * 0.60, bleed + 17.0), 3.4)
             + bubble(p, float2(size.x * 0.65, bleed + 26.0), 2.2)
             + bubble(p, float2(size.x - bleed - 17.0, size.y * 0.60), 3.6);
-  col += bub * mix(rim, float3(1.0), 0.5);
+  col = mix(col, mix(rim, float3(1.0), 0.6 * (1.0 - pale)), clamp(bub * bubbles, 0.0, 1.0));
 
-  float alpha = inside * 0.95;
+  // The edge is always more solid than the middle, as in a real lens.
+  float alpha = inside * mix(opacity, 0.97, edge * 0.7);
   float3 outc = clamp(col, 0.0, 1.0) * alpha;
   // Colored glow just outside the edge.
   float glow = exp(-max(d, 0.0) / 5.0) * 0.17 * (1.0 - inside) * smoothstep(bleed, 0.0, d);
@@ -135,18 +142,31 @@ function rgb(hex: string) {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-export default function LiquidCanvas({ width, height, palette, orb, seed }: LiquidCanvasProps) {
+export default function LiquidCanvas({
+  width,
+  height,
+  palette,
+  orb,
+  seed,
+  radius,
+  wave,
+  bubbles,
+}: LiquidCanvasProps) {
   if (!effect) return null;
   return (
-    <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+    <Canvas {...STATIC_CANVAS} style={StyleSheet.absoluteFill} pointerEvents="none">
       <Fill>
         <Shader
           source={effect}
           uniforms={{
             size: [width + BLEED * 2, height + BLEED * 2],
             bleed: BLEED,
-            radius: 34,
+            radius: Math.min(radius, height / 2 - 1, width / 2 - 1),
             seed,
+            wave,
+            opacity: palette.opacity ?? 0.95,
+            pale: palette.pale ? 1 : 0,
+            bubbles: bubbles ? 1 : 0,
             top: rgb(palette.top),
             bottom: rgb(palette.bottom),
             rim: rgb(palette.rim),

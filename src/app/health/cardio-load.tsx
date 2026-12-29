@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Bars } from '@/components/bars';
 import { ThemedText } from '@/components/themed-text';
-import { Card, CardTitle, GradientFill, Screen } from '@/components/ui';
+import { Card, CardTitle, GlassHero, Screen } from '@/components/ui';
 import { accentText, OnGradient, Spacing } from '@/constants/theme';
 import { useFocusedQuery } from '@/hooks/use-focused-query';
 import { useTheme } from '@/hooks/use-theme';
@@ -18,7 +18,7 @@ export default function CardioLoadScreen() {
 
   return (
     <Screen tabs={false}>
-      <GradientFill name={status.color} raised style={styles.hero}>
+      <GlassHero name={status.color} style={styles.hero}>
         <ThemedText type="smallBold" style={[styles.eyebrow, { color: OnGradient[status.color] }]}>
           TODAY&apos;S CARDIO LOAD
         </ThemedText>
@@ -29,7 +29,7 @@ export default function CardioLoadScreen() {
           {status.label}
         </ThemedText>
         <ThemedText style={{ color: OnGradient[status.color] }}>{status.detail}</ThemedText>
-      </GradientFill>
+      </GlassHero>
 
       <View style={styles.row}>
         <Card style={styles.tile}>
@@ -91,10 +91,8 @@ export default function CardioLoadScreen() {
 
 const styles = StyleSheet.create({
   hero: {
-    borderRadius: 28,
     padding: Spacing.four,
     gap: Spacing.one,
-    overflow: 'hidden',
   },
   eyebrow: {
     fontSize: 12,

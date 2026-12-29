@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Card, GradientFill, ProgressBar, Screen, SectionTitle } from '@/components/ui';
+import { Card, GlassHero, GradientFill, ProgressBar, Screen, SectionTitle } from '@/components/ui';
 import { OnGradient, Spacing } from '@/constants/theme';
 import { saveSetting } from '@/db/queries';
 import { useFocusedQuery } from '@/hooks/use-focused-query';
@@ -42,7 +42,7 @@ export default function BadgesScreen() {
 
   return (
     <Screen tabs={false}>
-      <GradientFill name="gold" raised style={styles.hero}>
+      <GlassHero name="gold" style={styles.hero}>
         <Icon name={{ mci: 'trophy-award' }} size={44} color={OnGradient.gold} />
         <ThemedText style={[styles.level, { color: OnGradient.gold }]}>
           Level {level.level} · {level.title}
@@ -58,7 +58,7 @@ export default function BadgesScreen() {
             ? `${(level.next.min - points).toLocaleString()} points to ${level.next.title}`
             : 'Top level reached — legendary.'}
         </ThemedText>
-      </GradientFill>
+      </GlassHero>
 
       <ThemedText themeColor="textSecondary" style={styles.center}>
         {earned} of {badges.length} badges earned · points come from every workout, mindful minute,
@@ -123,11 +123,9 @@ function formatProgress(b: BadgeProgress) {
 
 const styles = StyleSheet.create({
   hero: {
-    borderRadius: 28,
     padding: Spacing.four,
     alignItems: 'center',
     gap: Spacing.one,
-    overflow: 'hidden',
   },
   level: {
     fontSize: 15,

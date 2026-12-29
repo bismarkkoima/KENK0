@@ -43,7 +43,7 @@ export default function SessionScreen() {
   if (!meditation) {
     return (
       <View style={[styles.fill, styles.center]}>
-        <AuroraBackground variant="calm" />
+        <AuroraBackground />
         <ThemedText>Session not found.</ThemedText>
         <Button label="Back" variant="secondary" onPress={() => router.back()} />
       </View>
@@ -157,7 +157,7 @@ function Session({ meditation }: { meditation: Meditation }) {
 
   return (
     <View style={styles.fill}>
-      <AuroraBackground variant="calm" />
+      <AuroraBackground />
       <SafeAreaView style={styles.safe}>
         <View style={styles.header}>
           <ThemedText type="smallBold" themeColor="textSecondary" style={styles.eyebrow}>

@@ -10,7 +10,7 @@ import {
   Card,
   CardTitle,
   Chip,
-  GradientFill,
+  GlassHero,
   IconButton,
   IconTile,
   PlayButton,
@@ -37,7 +37,6 @@ import {
 import { useFocusedQuery } from '@/hooks/use-focused-query';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays, formatDayLabel, toDayKey } from '@/lib/dates';
-import { radialGlow } from '@/lib/style';
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as MeditationCategory[];
 
@@ -107,8 +106,7 @@ export default function MindScreen() {
         accessibilityLabel="Check in with how you feel"
         onPress={() => router.push('/mind-entry')}
         style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-        <GradientFill name="mind" angle={150} style={styles.hero}>
-          <View style={[styles.heroGlow, radialGlow('rgba(255,255,255,0.45)')]} />
+        <GlassHero name="mind" style={styles.hero}>
           <ThemedText type="smallBold" style={[styles.heroEyebrow, { color: OnGradient.mind }]}>
             CHECK-IN
           </ThemedText>
@@ -128,7 +126,7 @@ export default function MindScreen() {
               New entry
             </ThemedText>
           </View>
-        </GradientFill>
+        </GlassHero>
       </Pressable>
 
       {data && (
@@ -313,18 +311,8 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   hero: {
-    borderRadius: 28,
     padding: Spacing.four,
     gap: Spacing.one,
-    overflow: 'hidden',
-  },
-  heroGlow: {
-    position: 'absolute',
-    top: -150,
-    right: -120,
-    width: 320,
-    height: 320,
-    borderRadius: 160,
   },
   heroEyebrow: {
     fontSize: 12,

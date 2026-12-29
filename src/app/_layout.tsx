@@ -82,7 +82,7 @@ export default function RootLayout() {
       ...base.colors,
       primary: palette.tintText,
       background: palette.background,
-      card: palette.background,
+      card: palette.header,
       text: palette.text,
       border: palette.backgroundSelected,
     },

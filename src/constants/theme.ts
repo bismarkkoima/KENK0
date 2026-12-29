@@ -1,7 +1,6 @@
 /**
- * Kenko's design tokens, inspired by Apple Fitness: pure black (or light grey) backgrounds,
- * solid rounded cards, neon accents and big rounded numbers. Every color has a light and dark
- * value.
+ * Kenko's design tokens: liquid glass over deep green water (pale mint in light mode), with
+ * bright accents and big rounded numbers. Every color has a light and dark value.
  */
 
 import '@/global.css';
@@ -11,10 +10,12 @@ import { Platform } from 'react-native';
 export const Colors = {
   light: {
     text: '#06140C',
-    background: '#EEF3EF',
+    background: '#E8F5F0',
+    /** Matches the top of the water, so stack headers blend into it. */
+    header: '#C9E8D9',
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#E2EDE7',
-    textSecondary: '#56695E',
+    backgroundSelected: 'rgba(40,110,82,0.13)',
+    textSecondary: '#46594E',
     // Brand accent: vivid green. Fills carry dark text; `tintText` is the readable text color.
     tint: '#16C468',
     tintEnd: '#5BEA9E',
@@ -52,10 +53,11 @@ export const Colors = {
   // Dark mode: black and deep greens, with bright greens and light-blue timers on top.
   dark: {
     text: '#F1FFF6',
-    background: '#0E1713',
+    background: '#0B1A15',
+    header: '#1B4F3B',
     backgroundElement: '#1A211E',
-    backgroundSelected: '#27302C',
-    textSecondary: '#8AA595',
+    backgroundSelected: 'rgba(190,235,215,0.13)',
+    textSecondary: '#9DB8A9',
     tint: '#1EE07A',
     tintEnd: '#8BFFC0',
     onTint: '#00170A',
@@ -175,7 +177,6 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-/** On web, native tabs render as a bar along the top of the page. */
-export const WebTabBarHeight = Platform.OS === 'web' ? 56 : 0;
+/** Height of the glass tab bar above the phone's own bottom inset. */
+export const TabBarHeight = 72;
 export const MaxContentWidth = 800;

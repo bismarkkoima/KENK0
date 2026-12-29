@@ -9,11 +9,14 @@ import {
 } from 'react-native';
 
 import { Icon, type AppIcon } from '@/components/icon';
+import { LiquidSurface } from '@/components/liquid/liquid-surface';
+import { cardPalette, mixHex, tilePalette } from '@/components/liquid/palette';
+import type { LiquidPalette } from '@/components/liquid/types';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { linearGradient, radialGlow, withAlpha } from '@/lib/style';
+import { linearGradient, withAlpha } from '@/lib/style';
 
 /**
  * Category colors for home tiles. Like a health app's dashboard, each area of health keeps the
@@ -25,7 +28,7 @@ export const TileColors = {
   fitness: '#17977A',
   cardio: '#0F64B0',
   heart: '#B565C9',
-  vitals: '#0AA5C8',
+  vitals: '#0A93B3',
   hearing: '#A8735A',
   food: '#D9662A',
   water: '#1F7FE0',
@@ -33,6 +36,8 @@ export const TileColors = {
   mind: '#2E2C8F',
   rewards: '#B9800F',
 } as const;
+
+export type TileOrb = { icon: AppIcon; from: string; to: string; size: number };
 
 export type TileColor = keyof typeof TileColors | 'surface';
 
@@ -62,6 +67,8 @@ export function Tile({
   wide = false,
   height = 176,
   art,
+  orb,
+  palette,
   onPress,
   accessibilityLabel,
   children,
@@ -72,7 +79,12 @@ export function Tile({
   color: TileColor;
   wide?: boolean;
   height?: number | 'auto';
+  /** Illustration clipped to the tile's top corner. */
   art?: ReactNode;
+  /** Glass sphere set into the top corner; the tile's edge flows around it. */
+  orb?: TileOrb;
+  /** Glass colors, when the ones derived from `color` need a finer touch. */
+  palette?: LiquidPalette;
   onPress?: () => void;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -81,7 +93,8 @@ export function Tile({
   const scheme = useColorScheme();
   const { half, full } = useTileWidth();
   const surface = color === 'surface';
-  const base = surface ? (scheme === 'dark' ? '#1A1F1D' : '#FFFFFF') : TileColors[color];
+  const glass =
+    palette ?? (surface ? cardPalette(scheme === 'dark') : tilePalette(TileColors[color]));
   const text = surface ? theme.text : '#FFFFFF';
   const sub = surface ? theme.textSecondary : 'rgba(255,255,255,0.88)';
 
@@ -92,18 +105,42 @@ export function Tile({
         {
           width: wide ? full : half,
           minHeight: height === 'auto' ? undefined : height,
-          backgroundColor: base,
-          boxShadow:
-            scheme === 'dark'
-              ? '0 10px 24px rgba(0,0,0,0.45)'
-              : `0 8px 20px ${surface ? 'rgba(10,40,25,0.08)' : withAlpha(base, 0.3)}`,
         },
-        // Colored tiles get a soft top-left light for a bit of depth.
-        !surface && linearGradient('rgba(255,255,255,0.10)', 'rgba(255,255,255,0)', 160),
         style,
       ]}>
-      {art && <View style={styles.art}>{art}</View>}
-      <ThemedText style={[styles.title, { color: text }]}>{title}</ThemedText>
+      <LiquidSurface
+        palette={glass}
+        radius={30}
+        wave={wide ? 1.9 : 1.3}
+        // The title's length varies the wave, so tiles side by side differ.
+        seed={title.length * 0.7}
+        bubbles={wide && !surface}
+        orb={
+          orb && {
+            radius: orb.size / 2,
+            deep: mixHex(orb.from, '#3A0E00', 0.22),
+            light: mixHex(orb.from, orb.to, 0.6),
+          }
+        }
+      />
+      {art && (
+        <View style={styles.artClip}>
+          <View style={styles.art}>{art}</View>
+        </View>
+      )}
+      {orb && (
+        <View style={[styles.orbIcon, { width: orb.size, height: orb.size }]}>
+          <Icon name={orb.icon} size={orb.size * 0.46} color={mixHex(orb.to, '#FFFFFF', 0.55)} />
+        </View>
+      )}
+      <ThemedText
+        style={[
+          styles.title,
+          { color: text },
+          orb && { maxWidth: undefined, marginRight: orb.size - 8 },
+        ]}>
+        {title}
+      </ThemedText>
       <View style={styles.content}>{children}</View>
       {body && <ThemedText style={[styles.body, { color: sub }]}>{body}</ThemedText>}
     </View>
@@ -118,46 +155,6 @@ export function Tile({
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       {content}
     </Pressable>
-  );
-}
-
-/** A glossy 3D sphere with an icon, peeking in from the tile's corner. */
-export function OrbArt({
-  icon,
-  from,
-  to,
-  size = 92,
-}: {
-  icon: AppIcon;
-  from: string;
-  to: string;
-  size?: number;
-}) {
-  return (
-    <View style={{ width: size + 24, height: size + 24 }}>
-      <View
-        style={[StyleSheet.absoluteFill, { borderRadius: 999 }, radialGlow(withAlpha(from, 0.55))]}
-      />
-      <View
-        style={[
-          styles.orb,
-          {
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            boxShadow: `0 8px 18px ${withAlpha(from, 0.5)}, inset 0 -6px 14px rgba(0,0,0,0.25), inset 0 3px 2px rgba(255,255,255,0.5)`,
-          },
-          linearGradient(to, from, 160),
-        ]}>
-        <View
-          style={[
-            styles.orbGloss,
-            linearGradient('rgba(255,255,255,0.55)', 'rgba(255,255,255,0)', 180),
-          ]}
-        />
-        <Icon name={icon} size={size * 0.46} color="#FFFFFF" />
-      </View>
-    </View>
   );
 }
 
@@ -254,7 +251,8 @@ export function TileButton({
       hitSlop={6}
       style={({ pressed }) => [
         styles.tileButton,
-        { backgroundColor: withAlpha('#FFFFFF', 0.2), opacity: pressed ? 0.7 : 1 },
+        linearGradient('rgba(255,255,255,0.34)', 'rgba(255,255,255,0.12)', 180),
+        { opacity: pressed ? 0.7 : 1 },
       ]}>
       {icon && <Icon name={icon} size={16} color={color} />}
       <ThemedText type="smallBold" style={{ color }}>
@@ -271,11 +269,24 @@ const styles = StyleSheet.create({
     gap: GAP,
   },
   tile: {
-    borderRadius: 26,
-    padding: Spacing.three + 2,
-    overflow: 'hidden',
+    padding: Spacing.three + 4,
     justifyContent: 'space-between',
     gap: Spacing.two,
+  },
+  artClip: {
+    ...StyleSheet.absoluteFill,
+    margin: 4,
+    borderRadius: 26,
+    overflow: 'hidden',
+    pointerEvents: 'none',
+  },
+  orbIcon: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
   },
   art: {
     position: 'absolute',
@@ -295,23 +306,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
     fontWeight: 400,
-  },
-  orb: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  orbGloss: {
-    position: 'absolute',
-    top: 0,
-    left: '12%',
-    right: '12%',
-    height: '48%',
-    borderBottomLeftRadius: 999,
-    borderBottomRightRadius: 999,
   },
   rings: {
     alignItems: 'center',
@@ -356,5 +350,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.45)',
   },
 });

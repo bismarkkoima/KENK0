@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Card, CardTitle, GradientFill, IconTile, Screen } from '@/components/ui';
+import { Card, CardTitle, GlassHero, IconTile, Screen } from '@/components/ui';
 import { OnGradient, Spacing, type GradientName } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -53,7 +53,7 @@ export default function HearingScreen() {
 
   return (
     <Screen tabs={false}>
-      <GradientFill name={color} raised style={styles.hero}>
+      <GlassHero name={color} style={styles.hero}>
         <Icon name={{ mci: 'ear-hearing' }} size={40} color={OnGradient[color]} />
         <ThemedText type="smallBold" style={{ color: OnGradient[color] }}>
           {selected.label} · about {selected.db} dB
@@ -66,7 +66,7 @@ export default function HearingScreen() {
             ? 'Safe for all-day listening.'
             : 'Safe daily exposure before risking hearing damage.'}
         </ThemedText>
-      </GradientFill>
+      </GlassHero>
 
       <Card>
         <CardTitle>How loud is it?</CardTitle>
@@ -147,10 +147,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   hero: {
-    borderRadius: 28,
     padding: Spacing.four,
     gap: Spacing.one,
-    overflow: 'hidden',
   },
   big: {
     fontSize: 44,

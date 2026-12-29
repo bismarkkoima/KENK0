@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chip, Field, GradientFill, type IconName } from '@/components/ui';
+import { Backdrop, Button, Card, Chip, Field, GradientFill, type IconName } from '@/components/ui';
 import { Fonts, OnGradient, Spacing, type GradientName } from '@/constants/theme';
 import {
   EFFORT_LEVELS,
@@ -126,7 +126,8 @@ function LiveWorkout({ type }: { type: WorkoutType }) {
   }
 
   return (
-    <View style={[styles.fill, { backgroundColor: theme.background }]}>
+    <View style={styles.fill}>
+      <Backdrop />
       <SafeAreaView style={styles.safe}>
         <View style={styles.header}>
           <Icon name={type.icon} size={30} color={accent} />
@@ -218,7 +219,7 @@ function RoundControl({
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [styles.control, { transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
-      <GradientFill name={color} style={styles.controlCircle}>
+      <GradientFill name={color} raised style={styles.controlCircle}>
         <Icon name={icon} size={36} color={OnGradient[color]} />
       </GradientFill>
       <ThemedText type="smallBold">{label}</ThemedText>
@@ -271,74 +272,74 @@ function Summary({
   }
 
   return (
-    <ScrollView
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={styles.summary}
-      keyboardShouldPersistTaps="handled">
-      <SafeAreaView style={styles.summaryInner}>
-        <ThemedText type="subtitle">Nice work!</ThemedText>
-        <Card accent={type.color}>
-          <View style={styles.header}>
-            <Icon
-              name={type.icon}
-              size={28}
-              color={theme[type.color === 'tint' ? 'tintText' : type.color]}
-            />
-            <ThemedText type="heading">{type.name}</ThemedText>
-          </View>
-          <View style={styles.metricRow}>
-            <Metric value={formatDuration(finalSeconds)} unit="" label="Duration" color="sky" />
-            <Metric value={String(calories)} unit="KCAL" label="Active calories" color="move" />
-          </View>
-        </Card>
-
-        <Card>
-          <Field
-            label="Duration (minutes) — adjust if you forgot to stop the timer"
-            value={minutes}
-            onChangeText={setMinutes}
-            keyboardType="number-pad"
-          />
-          <ThemedText type="smallBold">How hard was it?</ThemedText>
-          <View style={styles.chips}>
-            {EFFORT_LEVELS.map((e) => (
-              <Chip
-                key={e.value}
-                label={e.label}
-                selected={effort === e.value}
-                onPress={() => setEffort(e.value)}
+    <View style={styles.fill}>
+      <Backdrop />
+      <ScrollView contentContainerStyle={styles.summary} keyboardShouldPersistTaps="handled">
+        <SafeAreaView style={styles.summaryInner}>
+          <ThemedText type="subtitle">Nice work!</ThemedText>
+          <Card accent={type.color}>
+            <View style={styles.header}>
+              <Icon
+                name={type.icon}
+                size={28}
+                color={theme[type.color === 'tint' ? 'tintText' : type.color]}
               />
-            ))}
-          </View>
-          {type.distance && (
-            <Field
-              label="Distance (km, optional)"
-              value={distance}
-              onChangeText={setDistance}
-              keyboardType="decimal-pad"
-              placeholder="e.g. 5.2"
-            />
-          )}
-          <Field
-            label="Notes (optional)"
-            value={note}
-            onChangeText={setNote}
-            placeholder="How did it feel?"
-            multiline
-          />
-        </Card>
+              <ThemedText type="heading">{type.name}</ThemedText>
+            </View>
+            <View style={styles.metricRow}>
+              <Metric value={formatDuration(finalSeconds)} unit="" label="Duration" color="sky" />
+              <Metric value={String(calories)} unit="KCAL" label="Active calories" color="move" />
+            </View>
+          </Card>
 
-        <Button
-          label="Save workout"
-          icon={{ ios: 'checkmark', android: 'check', web: 'check' }}
-          color={type.color}
-          disabled={!durationValid || finalSeconds < 1}
-          onPress={save}
-        />
-        <Button label="Resume" variant="secondary" onPress={onResume} />
-        <Button label="Discard" variant="secondary" onPress={() => goBack()} />
-      </SafeAreaView>
-    </ScrollView>
+          <Card>
+            <Field
+              label="Duration (minutes) — adjust if you forgot to stop the timer"
+              value={minutes}
+              onChangeText={setMinutes}
+              keyboardType="number-pad"
+            />
+            <ThemedText type="smallBold">How hard was it?</ThemedText>
+            <View style={styles.chips}>
+              {EFFORT_LEVELS.map((e) => (
+                <Chip
+                  key={e.value}
+                  label={e.label}
+                  selected={effort === e.value}
+                  onPress={() => setEffort(e.value)}
+                />
+              ))}
+            </View>
+            {type.distance && (
+              <Field
+                label="Distance (km, optional)"
+                value={distance}
+                onChangeText={setDistance}
+                keyboardType="decimal-pad"
+                placeholder="e.g. 5.2"
+              />
+            )}
+            <Field
+              label="Notes (optional)"
+              value={note}
+              onChangeText={setNote}
+              placeholder="How did it feel?"
+              multiline
+            />
+          </Card>
+
+          <Button
+            label="Save workout"
+            icon={{ ios: 'checkmark', android: 'check', web: 'check' }}
+            color={type.color}
+            disabled={!durationValid || finalSeconds < 1}
+            onPress={save}
+          />
+          <Button label="Resume" variant="secondary" onPress={onResume} />
+          <Button label="Discard" variant="secondary" onPress={() => goBack()} />
+        </SafeAreaView>
+      </ScrollView>
+    </View>
   );
 }
 
