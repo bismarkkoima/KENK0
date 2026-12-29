@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type AppIcon } from '@/components/icon';
+import { LiquidTile } from '@/components/liquid/liquid-tile';
 import { ThemedText } from '@/components/themed-text';
 import {
   NightArt,
@@ -309,14 +310,18 @@ function CategoryBar({ value, onChange }: { value: Category; onChange: (c: Categ
 function BoostTile({ d }: { d: TileData }) {
   const stat = hopeStatOfTheDay(d.hope, d.hopeOffset);
   return (
-    <Tile
+    <LiquidTile
       title="Daily boost"
-      color="energy"
-      wide
-      height="auto"
       onPress={d.nextHope}
       accessibilityLabel="Daily boost. Tap for another encouraging stat"
-      art={<OrbArt icon={{ mci: 'fire' }} from="#FF7A1A" to="#FFD45C" />}>
+      palette={{ top: '#2B6FB0', bottom: '#2546A4', rim: '#A6D8F5' }}
+      orb={{
+        icon: { mci: 'fire' },
+        radius: 46,
+        deep: '#B8480F',
+        light: '#FFA94D',
+        iconColor: '#FFC27A',
+      }}>
       <ThemedText type="quote" style={styles.boostQuote}>
         {quoteOfTheDay()}
       </ThemedText>
@@ -326,7 +331,7 @@ function BoostTile({ d }: { d: TileData }) {
           Source: {stat.source}
         </ThemedText>
       )}
-    </Tile>
+    </LiquidTile>
   );
 }
 
@@ -747,14 +752,14 @@ const styles = StyleSheet.create({
     lineHeight: 28,
   },
   boostQuote: {
-    color: '#FFFFFF',
+    color: '#BFE4FF',
     fontSize: 21,
     lineHeight: 28,
     marginTop: Spacing.two,
-    marginRight: 70,
+    marginRight: 84,
   },
   boostStat: {
-    color: 'rgba(255,255,255,0.92)',
+    color: '#E4F3FF',
     fontSize: 15,
     lineHeight: 21,
     marginTop: Spacing.two,
