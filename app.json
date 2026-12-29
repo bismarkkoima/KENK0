@@ -72,12 +72,17 @@
         {
           "motionPermission": "Kenko reads your step count to show daily activity on your Summary."
         }
-      ]
+      ],
+      "expo-image",
+      "expo-sharing",
+      "expo-sqlite",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "description": "Health companion for movement, food and mental wellbeing \u2014 personalized to your body."
+    "description": "Health companion for movement, food and mental wellbeing — personalized to your body."
   }
 }
